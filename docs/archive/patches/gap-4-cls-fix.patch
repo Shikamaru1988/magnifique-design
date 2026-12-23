@@ -1,0 +1,10 @@
+# Gap 4 — CLS stabilization on lazy-route Suspense fallback
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -72,7 +72,7 @@
+     <div
+       role="status"
+       aria-live="polite"
+-      className="max-w-7xl mx-auto px-4 sm:px-6 py-16"
++      className="max-w-7xl mx-auto px-4 sm:px-6 py-16 min-h-[85vh]"
+     >

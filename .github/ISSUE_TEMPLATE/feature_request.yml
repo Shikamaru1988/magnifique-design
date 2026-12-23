@@ -1,0 +1,28 @@
+name: Feature Request
+description: Propose a focused improvement aligned with the editorial and architectural principles
+title: "[feat]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or user need
+      description: What real friction or business requirement does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Keep scope minimal and preserve frozen boundaries (/admin, /portal auth, zero silent redesign).
+    validations:
+      required: true
+  - type: checkboxes
+    id: impact
+    attributes:
+      label: Impact checklist
+      options:
+        - label: Changes French copy (requires AR review entry in docs/i18n-review-ar.md)
+        - label: Adds runtime dependency (requires gzip budget proof on `/`)
+        - label: Touches `/admin` or `/portal` auth boundaries
+        - label: Requires an ADR in `docs/adr/`

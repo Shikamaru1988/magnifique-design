@@ -1,0 +1,466 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'reda.hamioui@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Startup connection validation probe (single doc only)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Public Lots (no internal pricing, no PII)
+    function isValidPublicLot(data) {
+      return data.keys().hasAll([
+        'id', 'slug', 'nameFr', 'nameAr', 'shortDescriptionFr', 'shortDescriptionAr',
+        'technicalScopeFr', 'technicalScopeAr', 'unit', 'supplyRule',
+        'showPublicEstimate', 'sortOrder', 'active', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'slug', 'nameFr', 'nameAr', 'shortDescriptionFr', 'shortDescriptionAr',
+        'technicalScopeFr', 'technicalScopeAr', 'unit', 'supplyRule',
+        'showPublicEstimate', 'sortOrder', 'active', 'imageUrl', 'formSchema', 'updatedAt'
+      ])
+      && data.id is string && data.id.size() >= 2 && data.id.size() <= 64
+      && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 64
+      && data.nameFr is string && data.nameFr.size() >= 2 && data.nameFr.size() <= 120
+      && data.nameAr is string && data.nameAr.size() >= 2 && data.nameAr.size() <= 120
+      && data.shortDescriptionFr is string && data.shortDescriptionFr.size() <= 320
+      && data.shortDescriptionAr is string && data.shortDescriptionAr.size() <= 320
+      && data.technicalScopeFr is string && data.technicalScopeFr.size() <= 1500
+      && data.technicalScopeAr is string && data.technicalScopeAr.size() <= 1500
+      && data.unit in ['m2', 'ml', 'u', 'forfait']
+      && data.supplyRule in ['SUPPLY_AND_LABOR', 'LABOR_ONLY', 'BOTH']
+      && data.showPublicEstimate is bool
+      && data.sortOrder is int
+      && data.active is bool
+      && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+      && data.updatedAt == request.time;
+    }
+
+    match /publicLots/{lotId} {
+      allow get: if isValidId(lotId) && (existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create, update: if isValidId(lotId) && isAdmin() && isValidPublicLot(incoming());
+      allow delete: if isValidId(lotId) && isAdmin();
+    }
+
+    // Internal Ouvrages (strictly admin-only)
+    function isValidOuvrage(data) {
+      return data.keys().hasAll([
+        'id', 'lotId', 'code', 'designationFr', 'designationAr',
+        'unit', 'internalUnitPrice', 'marginPercent', 'defaultSupplyMode', 'active', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'lotId', 'code', 'designationFr', 'designationAr',
+        'unit', 'internalUnitPrice', 'marginPercent', 'defaultSupplyMode', 'active', 'updatedAt'
+      ])
+      && data.id is string && data.id.size() >= 2 && data.id.size() <= 64
+      && data.lotId is string && data.lotId.size() >= 2 && data.lotId.size() <= 64
+      && data.code is string && data.code.size() >= 2 && data.code.size() <= 32
+      && data.designationFr is string && data.designationFr.size() >= 2 && data.designationFr.size() <= 200
+      && data.designationAr is string && data.designationAr.size() >= 2 && data.designationAr.size() <= 200
+      && data.unit in ['m2', 'ml', 'u', 'forfait']
+      && data.internalUnitPrice is number && data.internalUnitPrice >= 0
+      && data.marginPercent is number && data.marginPercent >= 0 && data.marginPercent <= 95
+      && data.defaultSupplyMode in ['SUPPLY_AND_LABOR', 'LABOR_ONLY']
+      && data.active is bool
+      && data.updatedAt == request.time;
+    }
+
+    match /ouvrages/{ouvrageId} {
+      allow get: if isValidId(ouvrageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(ouvrageId) && isAdmin() && isValidOuvrage(incoming());
+      allow delete: if isValidId(ouvrageId) && isAdmin();
+    }
+
+    // Public Realizations (avant/apres portfolio)
+    function isValidRealization(data) {
+      return data.keys().hasAll([
+        'id', 'slug', 'titleFr', 'titleAr', 'city', 'marketType', 'buildingType',
+        'surfaceM2', 'year', 'beforeDescFr', 'beforeDescAr', 'afterDescFr', 'afterDescAr',
+        'beforeImageUrl', 'afterImageUrl', 'featuredOnHome', 'sortOrder', 'published', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'slug', 'titleFr', 'titleAr', 'city', 'marketType', 'buildingType', 'lotIds',
+        'surfaceM2', 'year', 'clientContextFr', 'clientContextAr',
+        'beforeDescFr', 'beforeDescAr', 'afterDescFr', 'afterDescAr',
+        'beforeImageUrl', 'afterImageUrl', 'featuredOnHome', 'sortOrder', 'published', 'updatedAt'
+      ])
+      && data.id is string && data.id.size() <= 64
+      && data.slug is string && data.slug.size() <= 100
+      && data.titleFr is string && data.titleFr.size() <= 160
+      && data.titleAr is string && data.titleAr.size() <= 160
+      && data.city is string && data.city.size() <= 80
+      && data.marketType in ['PUBLIC', 'PRIVATE']
+      && data.buildingType is string && data.buildingType.size() <= 80
+      && (!('lotIds' in data) || (data.lotIds is list && data.lotIds.size() <= 11))
+      && (!('clientContextFr' in data) || (data.clientContextFr is string && data.clientContextFr.size() <= 600))
+      && (!('clientContextAr' in data) || (data.clientContextAr is string && data.clientContextAr.size() <= 600))
+      && data.surfaceM2 is number && data.surfaceM2 > 0
+      && data.year is int && data.year >= 2000 && data.year <= 2100
+      && data.beforeDescFr is string && data.beforeDescFr.size() <= 600
+      && data.beforeDescAr is string && data.beforeDescAr.size() <= 600
+      && data.afterDescFr is string && data.afterDescFr.size() <= 600
+      && data.afterDescAr is string && data.afterDescAr.size() <= 600
+      && data.beforeImageUrl is string && data.beforeImageUrl.size() <= 500
+      && data.afterImageUrl is string && data.afterImageUrl.size() <= 500
+      && data.featuredOnHome is bool
+      && data.sortOrder is int
+      && data.published is bool
+      && data.updatedAt == request.time;
+    }
+
+    match /realizations/{realizationId} {
+      allow get: if isValidId(realizationId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create, update: if isValidId(realizationId) && isAdmin() && isValidRealization(incoming());
+      allow delete: if isValidId(realizationId) && isAdmin();
+    }
+
+    // Public CMS Settings
+    function isValidPublicSettings(data) {
+      return data.keys().hasAll([
+        'brandName', 'taglineFr', 'taglineAr', 'accentColor', 'founderName',
+        'city', 'phone', 'whatsapp', 'email', 'ice', 'rc', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'brandName', 'taglineFr', 'taglineAr', 'accentColor', 'founderName',
+        'city', 'phone', 'whatsapp', 'email', 'ice', 'rc',
+        'taxId', 'patente', 'logoUrl', 'ogImageUrl',
+        'addressFr', 'addressAr', 'hoursFr', 'hoursAr',
+        'instagramUrl', 'linkedinUrl', 'facebookUrl',
+        'heroTitleFr', 'heroTitleAr', 'heroSubtitleFr', 'heroSubtitleAr',
+        'heroCtaPrimaryFr', 'heroCtaPrimaryAr', 'heroCtaSecondaryFr', 'heroCtaSecondaryAr',
+        'heroImageUrl', 'faqItems', 'showEurEstimate',
+        'defaultValidityDays', 'tvaRatePercent', 'defaultRetentionPercent',
+        'laborOnlyMultiplier', 'defaultWasteMarginPercent',
+        'pdfFooterFr', 'pdfFooterAr', 'companyCertificates', 'updatedAt'
+      ])
+      && data.brandName is string && data.brandName.size() >= 2 && data.brandName.size() <= 80
+      && data.taglineFr is string && data.taglineFr.size() <= 200
+      && data.taglineAr is string && data.taglineAr.size() <= 200
+      && data.accentColor is string && data.accentColor.matches('^#[0-9a-fA-F]{6}$')
+      && data.founderName is string && data.founderName.size() <= 80
+      && data.city is string && data.city.size() <= 80
+      && data.phone is string && data.phone.size() <= 32
+      && data.whatsapp is string && data.whatsapp.size() <= 32
+      && data.email is string && data.email.size() <= 120
+      && data.ice is string && data.ice.size() <= 40
+      && data.rc is string && data.rc.size() <= 40
+      && (!('taxId' in data) || (data.taxId is string && data.taxId.size() <= 60))
+      && (!('patente' in data) || (data.patente is string && data.patente.size() <= 60))
+      && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500))
+      && (!('ogImageUrl' in data) || (data.ogImageUrl is string && data.ogImageUrl.size() <= 500))
+      && (!('addressFr' in data) || (data.addressFr is string && data.addressFr.size() <= 240))
+      && (!('addressAr' in data) || (data.addressAr is string && data.addressAr.size() <= 240))
+      && (!('hoursFr' in data) || (data.hoursFr is string && data.hoursFr.size() <= 160))
+      && (!('hoursAr' in data) || (data.hoursAr is string && data.hoursAr.size() <= 160))
+      && (!('instagramUrl' in data) || (data.instagramUrl is string && data.instagramUrl.size() <= 300))
+      && (!('linkedinUrl' in data) || (data.linkedinUrl is string && data.linkedinUrl.size() <= 300))
+      && (!('facebookUrl' in data) || (data.facebookUrl is string && data.facebookUrl.size() <= 300))
+      && (!('heroTitleFr' in data) || (data.heroTitleFr is string && data.heroTitleFr.size() <= 200))
+      && (!('heroTitleAr' in data) || (data.heroTitleAr is string && data.heroTitleAr.size() <= 200))
+      && (!('heroSubtitleFr' in data) || (data.heroSubtitleFr is string && data.heroSubtitleFr.size() <= 400))
+      && (!('heroSubtitleAr' in data) || (data.heroSubtitleAr is string && data.heroSubtitleAr.size() <= 400))
+      && (!('heroCtaPrimaryFr' in data) || (data.heroCtaPrimaryFr is string && data.heroCtaPrimaryFr.size() <= 80))
+      && (!('heroCtaPrimaryAr' in data) || (data.heroCtaPrimaryAr is string && data.heroCtaPrimaryAr.size() <= 80))
+      && (!('heroCtaSecondaryFr' in data) || (data.heroCtaSecondaryFr is string && data.heroCtaSecondaryFr.size() <= 80))
+      && (!('heroCtaSecondaryAr' in data) || (data.heroCtaSecondaryAr is string && data.heroCtaSecondaryAr.size() <= 80))
+      && (!('heroImageUrl' in data) || (data.heroImageUrl is string && data.heroImageUrl.size() <= 500))
+      && (!('faqItems' in data) || (data.faqItems is list && data.faqItems.size() <= 20))
+      && (!('showEurEstimate' in data) || data.showEurEstimate is bool)
+      && (!('defaultValidityDays' in data) || (data.defaultValidityDays is number && data.defaultValidityDays >= 1 && data.defaultValidityDays <= 365))
+      && (!('tvaRatePercent' in data) || (data.tvaRatePercent is number && data.tvaRatePercent >= 0 && data.tvaRatePercent <= 50))
+      && (!('defaultRetentionPercent' in data) || (data.defaultRetentionPercent is number && data.defaultRetentionPercent >= 0 && data.defaultRetentionPercent <= 25))
+      && (!('laborOnlyMultiplier' in data) || (data.laborOnlyMultiplier is number && data.laborOnlyMultiplier > 0 && data.laborOnlyMultiplier <= 2))
+      && (!('defaultWasteMarginPercent' in data) || (data.defaultWasteMarginPercent is number && data.defaultWasteMarginPercent >= 0 && data.defaultWasteMarginPercent <= 50))
+      && (!('pdfFooterFr' in data) || (data.pdfFooterFr is string && data.pdfFooterFr.size() <= 500))
+      && (!('pdfFooterAr' in data) || (data.pdfFooterAr is string && data.pdfFooterAr.size() <= 500))
+      && (!('companyCertificates' in data) || (data.companyCertificates is list && data.companyCertificates.size() <= 20))
+      && data.updatedAt == request.time;
+    }
+
+    match /publicSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create, update: if isValidId(settingId) && isAdmin() && isValidPublicSettings(incoming());
+      allow delete: if false;
+    }
+
+    // Quotes (owner-scoped or admin)
+    function isValidQuote(data) {
+      return data.keys().hasAll([
+        'reference', 'ownerUid', 'path', 'tier', 'status',
+        'clientName', 'clientEmail', 'clientPhone', 'clientRole', 'city',
+        'projectNature', 'buildingType', 'supplyMode',
+        'publicMinHt', 'publicMaxHt', 'subtotalHt', 'tva', 'totalTtc', 'currency',
+        'lines', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'reference', 'ownerUid', 'path', 'tier', 'status',
+        'quoteKind', 'parentQuoteRef', 'validityDays', 'validUntil',
+        'clientName', 'clientEmail', 'clientPhone', 'clientCompany', 'clientRole', 'city',
+        'projectNature', 'buildingType', 'surfaceM2', 'floors', 'buildings',
+        'desiredStartDate', 'progressStage', 'supplyMode',
+        'publicMinHt', 'publicMaxHt', 'subtotalHt', 'tva', 'totalTtc',
+        'eurMin', 'eurMax', 'currency', 'internalNotes', 'commercialAdjustmentPercent',
+        'lines', 'createdAt', 'updatedAt'
+      ])
+      && data.reference is string && data.reference.matches('^MD-[0-9]{4}-[0-9]{4}$')
+      && data.ownerUid is string && data.ownerUid.size() <= 128
+      && data.path in ['GUIDED', 'DOCUMENTARY', 'HYBRID']
+      && data.tier in ['L1', 'L2', 'L3']
+      && data.status in ['NEW', 'REVIEWING', 'SENT', 'ACCEPTED', 'REFUSED']
+      && (!('quoteKind' in data) || data.quoteKind in ['initial', 'amendment'])
+      && (!('parentQuoteRef' in data) || (data.parentQuoteRef is string && data.parentQuoteRef.size() <= 64))
+      && (!('validityDays' in data) || (data.validityDays is int && data.validityDays >= 1 && data.validityDays <= 365))
+      && (!('validUntil' in data) || (data.validUntil is string && data.validUntil.size() <= 64))
+      && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120
+      && data.clientEmail is string && data.clientEmail.size() >= 3 && data.clientEmail.size() <= 160
+      && data.clientPhone is string && data.clientPhone.size() >= 6 && data.clientPhone.size() <= 32
+      && (!('clientCompany' in data) || (data.clientCompany is string && data.clientCompany.size() <= 120))
+      && data.clientRole in ['PROMOTEUR', 'ARCHITECTE', 'EG', 'MO', 'ACHETEUR_PUBLIC', 'PARTICULIER']
+      && data.city is string && data.city.size() <= 80
+      && data.projectNature is string && data.projectNature.size() <= 80
+      && data.buildingType is string && data.buildingType.size() <= 80
+      && data.supplyMode in ['SUPPLY_AND_LABOR', 'LABOR_ONLY']
+      && data.publicMinHt is number && data.publicMinHt >= 0
+      && data.publicMaxHt is number && data.publicMaxHt >= data.publicMinHt
+      && data.subtotalHt is number && data.subtotalHt >= 0
+      && data.tva is number && data.tva >= 0
+      && data.totalTtc is number && data.totalTtc >= 0
+      && data.currency in ['MAD', 'EUR']
+      && (!('internalNotes' in data) || (data.internalNotes is string && data.internalNotes.size() <= 2000))
+      && (!('commercialAdjustmentPercent' in data) || (data.commercialAdjustmentPercent is number && data.commercialAdjustmentPercent >= -50 && data.commercialAdjustmentPercent <= 100))
+      && data.lines is list && data.lines.size() >= 1 && data.lines.size() <= 25;
+    }
+
+    match /quotes/{quoteId} {
+      allow get: if isValidId(quoteId) && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(quoteId) && isVerifiedUser()
+        && isValidQuote(incoming())
+        && (isAdmin() || (incoming().ownerUid == request.auth.uid && incoming().status == 'NEW'))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(quoteId) && isAdmin()
+        && isValidQuote(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'quoteKind', 'parentQuoteRef', 'validityDays', 'validUntil', 'internalNotes', 'commercialAdjustmentPercent', 'subtotalHt', 'tva', 'totalTtc', 'updatedAt']);
+      allow delete: if isValidId(quoteId) && isAdmin();
+    }
+
+    // Contacts (admin-read only)
+    function isValidContact(data) {
+      return data.keys().hasAll(['name', 'email', 'phone', 'city', 'message', 'status', 'createdAt'])
+      && data.keys().hasOnly(['name', 'email', 'phone', 'role', 'city', 'message', 'status', 'ownerUid', 'createdAt'])
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+      && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 32
+      && (!('role' in data) || (data.role is string && data.role.size() <= 64))
+      && data.city is string && data.city.size() <= 80
+      && data.message is string && data.message.size() >= 5 && data.message.size() <= 2000
+      && data.status in ['NEW', 'CONTACTED', 'ARCHIVED']
+      && data.createdAt == request.time;
+    }
+
+    match /contacts/{contactId} {
+      allow get: if isValidId(contactId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(contactId) && isVerifiedUser()
+        && isValidContact(incoming())
+        && (isAdmin() || (incoming().status == 'NEW' && (!('ownerUid' in incoming()) || incoming().ownerUid == request.auth.uid)));
+      allow update: if isValidId(contactId) && isAdmin()
+        && isValidContact(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(contactId) && isAdmin();
+    }
+
+    // Users (PII-isolated, no self-assigned privileged roles)
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'role', 'createdAt', 'updatedAt'])
+      && data.keys().hasOnly(['uid', 'email', 'name', 'role', 'createdAt', 'updatedAt'])
+      && data.uid is string && data.uid.size() >= 4 && data.uid.size() <= 128
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.role in ['OWNER', 'ADMIN', 'PM', 'SALES', 'VIEWER', 'CLIENT'];
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role == 'CLIENT'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Admins allowlist
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+      && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt'])
+      && data.uid is string && data.uid.size() >= 4 && data.uid.size() <= 128
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+      && data.role in ['OWNER', 'ADMIN', 'PM', 'SALES', 'VIEWER']
+      && data.createdAt == request.time;
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(userId) && isAdmin() && isValidAdminMember(incoming());
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Audit Logs (immutable)
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorEmail', 'action', 'entityType', 'entityId', 'summary', 'createdAt'])
+      && data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'entityType', 'entityId', 'summary', 'createdAt'])
+      && data.actorUid == request.auth.uid
+      && data.actorEmail is string && data.actorEmail.size() <= 160
+      && data.action is string && data.action.size() <= 80
+      && data.entityType is string && data.entityType.size() <= 64
+      && data.entityId is string && data.entityId.size() <= 128
+      && data.summary is string && data.summary.size() <= 500
+      && data.createdAt == request.time;
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() && isValidAuditLog(incoming());
+      allow update, delete: if false;
+    }
+
+    // Uploaded Documents (Phase 2 BTP tender intelligence artifacts)
+    function isValidUploadedDocument(data) {
+      return data.keys().hasAll([
+        'id', 'batchId', 'ownerUid', 'fileName', 'mimeType', 'sizeBytes',
+        'docType', 'parseStatus', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'batchId', 'ownerUid', 'fileName', 'mimeType', 'sizeBytes',
+        'docType', 'parseStatus', 'createdAt', 'updatedAt'
+      ])
+      && data.id is string && data.id.size() >= 4 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.batchId is string && data.batchId.size() >= 4 && data.batchId.size() <= 64 && data.batchId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.ownerUid is string && data.ownerUid.size() >= 4 && data.ownerUid.size() <= 128
+      && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+      && data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 120
+      && data.sizeBytes is int && data.sizeBytes >= 1 && data.sizeBytes <= 52428800
+      && data.docType in ['CPS', 'DQE', 'BPU', 'CCTP', 'PLAN_PDF', 'PLAN_DXF', 'PLAN_DWG', 'PHOTO']
+      && data.parseStatus in ['PENDING', 'PROCESSING', 'DONE', 'FAILED'];
+    }
+
+    match /uploadedDocuments/{documentId} {
+      allow get: if isValidId(documentId) && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(documentId) && isVerifiedUser()
+        && isValidUploadedDocument(incoming())
+        && (isAdmin() || (incoming().ownerUid == request.auth.uid && incoming().parseStatus == 'PENDING'))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(documentId) && isAdmin()
+        && isValidUploadedDocument(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['parseStatus', 'docType', 'updatedAt']);
+      allow delete: if isValidId(documentId) && isAdmin();
+    }
+
+    // Diagnostic Chantier Projects (Phase 3 site tracking portal)
+    function isValidDiagnosticProject(data) {
+      return data.keys().hasAll([
+        'id', 'reference', 'quoteId', 'quoteReference', 'ownerUid',
+        'clientName', 'clientEmail', 'city', 'buildingType', 'status',
+        'progressPercent', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'reference', 'quoteId', 'quoteReference', 'ownerUid',
+        'clientName', 'clientEmail', 'city', 'buildingType', 'status',
+        'progressPercent', 'createdAt', 'updatedAt'
+      ])
+      && data.id is string && data.id.size() >= 4 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.reference is string && data.reference.matches('^DC-[0-9]{4}-[0-9]{4}$')
+      && data.quoteId is string && data.quoteId.size() >= 4 && data.quoteId.size() <= 64
+      && data.quoteReference is string && data.quoteReference.matches('^MD-[0-9]{4}-[0-9]{4}$')
+      && data.ownerUid is string && data.ownerUid.size() >= 4 && data.ownerUid.size() <= 128
+      && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120
+      && data.clientEmail is string && data.clientEmail.size() >= 3 && data.clientEmail.size() <= 160
+      && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+      && data.buildingType is string && data.buildingType.size() >= 2 && data.buildingType.size() <= 80
+      && data.status in ['ACTIVE', 'RECEPTION', 'WARRANTY', 'CLOSED']
+      && data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100;
+    }
+
+    match /diagnosticProjects/{projectId} {
+      allow get: if isValidId(projectId) && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(projectId) && isAdmin()
+        && isValidDiagnosticProject(incoming())
+        && exists(/databases/$(database)/documents/quotes/$(incoming().quoteId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId) && isAdmin()
+        && isValidDiagnosticProject(incoming())
+        && incoming().quoteId == existing().quoteId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'progressPercent', 'updatedAt']);
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+  }
+}

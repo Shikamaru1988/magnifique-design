@@ -1,0 +1,723 @@
+{
+  "app": "MAGNIFIQUE DESIGN",
+  "auditedAt": "2026-12-23T14:28:03.466Z",
+  "environment": {
+    "buildTool": "Vite 8.4.1 (rolldown)",
+    "targetUrl": "http://localhost:3000/",
+    "browser": "Google Chrome for Testing 155.0.8059.12 (headless shell via CDP)",
+    "gitRepo": true,
+    "patchesDir": "docs/archive/patches",
+    "lighthouse": "BLOCKED: npm ls lighthouse -> (empty) (exit 1); npx --yes --offline lighthouse@12 -> ENOTCACHED (exit 1); npx --no-install lighthouse -> canceled missing lighthouse@13.9.1 (exit 1)",
+    "axe": "BLOCKED: npx --yes --offline axe http://localhost:3000/ -> ENOTCACHED (exit 1)"
+  },
+  "bundle": {
+    "initialRoute": "/",
+    "targetGzipKb": 400,
+    "reconciliationNote": "Initial audit's '1 959 KB' / '2 006 553 B' represented TOTAL RAW JS across all chunks (2,011,181 B raw across 27 chunks after build), NOT initial '/' JS (402,445 B raw / 125,688 B zlib-9 gzip).",
+    "before": {
+      "entryChunk": {
+        "file": "dist/assets/index-CI7XLKtO.js",
+        "rawKb": 179.55,
+        "gzipKb": 55.82
+      },
+      "preloadedOnHome": {
+        "rawKb": 411.13,
+        "gzipKb": 129.5
+      },
+      "distSize": "15M (dist/src: 11M, dist/assets: 2.1M, dist/images: 1.9M)"
+    },
+    "after": {
+      "chunkCount": 27,
+      "totalJsRawBytes": 2011181,
+      "totalJsGzipSumBytes": 593780,
+      "entryCss": {
+        "file": "dist/assets/index-yyd4gWyj.css",
+        "rawBytes": 61651,
+        "gzipBytes": 11021
+      },
+      "entryChunk": {
+        "file": "index-CYThe0mX.js",
+        "rawBytes": 170836,
+        "gzipBytes": 52946
+      },
+      "preloadedOnHome": {
+        "rawBytes": 402445,
+        "gzipBytes": 125693,
+        "gzipKiB": 122.75,
+        "budgetMet": true,
+        "chunks": [
+          {
+            "file": "index-CYThe0mX.js",
+            "rawBytes": 170836,
+            "gzipBytes": 52946
+          },
+          {
+            "file": "rolldown-runtime-BLXQ4ufn.js",
+            "rawBytes": 779,
+            "gzipBytes": 448
+          },
+          {
+            "file": "ui-icons-D6bgji72.js",
+            "rawBytes": 10885,
+            "gzipBytes": 4141
+          },
+          {
+            "file": "vendor-react-u-dHe8Vs.js",
+            "rawBytes": 218228,
+            "gzipBytes": 67275
+          },
+          {
+            "file": "vite-preload-DdBB-4Xk.js",
+            "rawBytes": 1717,
+            "gzipBytes": 883
+          }
+        ]
+      },
+      "allChunks": [
+        {
+          "file": "AdminPage-DHfi9gMh.js",
+          "rawBytes": 94280,
+          "gzipBytes": 17096
+        },
+        {
+          "file": "AuditPage-DayK8ZmP.js",
+          "rawBytes": 12093,
+          "gzipBytes": 3661
+        },
+        {
+          "file": "ConfiguratorPage-DXH3cmPp.js",
+          "rawBytes": 40625,
+          "gzipBytes": 8163
+        },
+        {
+          "file": "ContactPage-vm2CRq9O.js",
+          "rawBytes": 8230,
+          "gzipBytes": 2254
+        },
+        {
+          "file": "ExpertisesPage-BPcuNafF.js",
+          "rawBytes": 3665,
+          "gzipBytes": 1357
+        },
+        {
+          "file": "LegalPages-DoEPSzar.js",
+          "rawBytes": 3520,
+          "gzipBytes": 1801
+        },
+        {
+          "file": "LotDetailPage-Cd1XP6Wy.js",
+          "rawBytes": 3785,
+          "gzipBytes": 1275
+        },
+        {
+          "file": "MaterialDatasheetModal-COvYGFtU.js",
+          "rawBytes": 20450,
+          "gzipBytes": 4958
+        },
+        {
+          "file": "MaterialsPage-BrsC2VC8.js",
+          "rawBytes": 26088,
+          "gzipBytes": 6884
+        },
+        {
+          "file": "MethodePage-mx84ZKEQ.js",
+          "rawBytes": 4663,
+          "gzipBytes": 1729
+        },
+        {
+          "file": "PortalPage-BhI9dTNE.js",
+          "rawBytes": 29304,
+          "gzipBytes": 6264
+        },
+        {
+          "file": "RealisationsPage-D2JHIzWq.js",
+          "rawBytes": 2656,
+          "gzipBytes": 1012
+        },
+        {
+          "file": "SolutionsPage-BySyA8zy.js",
+          "rawBytes": 3187,
+          "gzipBytes": 1441
+        },
+        {
+          "file": "authMessages-ZRY3Nz9F.js",
+          "rawBytes": 5268,
+          "gzipBytes": 2181
+        },
+        {
+          "file": "firebase-auth-CZ3jjgDP.js",
+          "rawBytes": 109458,
+          "gzipBytes": 32725
+        },
+        {
+          "file": "firebase-firestore-DIGxsG5U.js",
+          "rawBytes": 418057,
+          "gzipBytes": 124819
+        },
+        {
+          "file": "index-CYThe0mX.js",
+          "rawBytes": 170836,
+          "gzipBytes": 52946
+        },
+        {
+          "file": "materialsSeed-5K12kT7P.js",
+          "rawBytes": 9302,
+          "gzipBytes": 3449
+        },
+        {
+          "file": "pdfExport-ivx1HMgv.js",
+          "rawBytes": 10148,
+          "gzipBytes": 3636
+        },
+        {
+          "file": "rolldown-runtime-BLXQ4ufn.js",
+          "rawBytes": 779,
+          "gzipBytes": 448
+        },
+        {
+          "file": "ui-icons-D6bgji72.js",
+          "rawBytes": 10885,
+          "gzipBytes": 4141
+        },
+        {
+          "file": "vendor-canvg-CjNGeJ0O.js",
+          "rawBytes": 182252,
+          "gzipBytes": 60175
+        },
+        {
+          "file": "vendor-html2canvas-DNVohpta.js",
+          "rawBytes": 199233,
+          "gzipBytes": 46032
+        },
+        {
+          "file": "vendor-jspdf-CJpFbXgw.js",
+          "rawBytes": 399005,
+          "gzipBytes": 128374
+        },
+        {
+          "file": "vendor-qrcode-Cb54niyR.js",
+          "rawBytes": 23467,
+          "gzipBytes": 8801
+        },
+        {
+          "file": "vendor-react-u-dHe8Vs.js",
+          "rawBytes": 218228,
+          "gzipBytes": 67275
+        },
+        {
+          "file": "vite-preload-DdBB-4Xk.js",
+          "rawBytes": 1717,
+          "gzipBytes": 883
+        }
+      ],
+      "distSize": "4.0M (dist/assets: 2.1M, dist/images: 1.9M, dist/brand: 55K, dist/.vite: 7.5K, dist/index.html: 2.5K, dist/manifest.webmanifest: 1.0K)",
+      "manifestEdges": {
+        "authMessages-ZRY3Nz9F.js": {
+          "imports": [
+            "index-CYThe0mX.js",
+            "firebase-auth-CZ3jjgDP.js",
+            "firebase-firestore-DIGxsG5U.js"
+          ],
+          "dynamicImports": []
+        },
+        "pdfExport-ivx1HMgv.js": {
+          "imports": [
+            "rolldown-runtime-BLXQ4ufn.js",
+            "vite-preload-DdBB-4Xk.js"
+          ],
+          "dynamicImports": [
+            "vendor-jspdf-CJpFbXgw.js",
+            "vendor-qrcode-Cb54niyR.js"
+          ]
+        },
+        "vendor-jspdf-CJpFbXgw.js": {
+          "imports": [
+            "rolldown-runtime-BLXQ4ufn.js",
+            "vite-preload-DdBB-4Xk.js"
+          ],
+          "dynamicImports": [
+            "vendor-html2canvas-DNVohpta.js",
+            "vendor-canvg-CjNGeJ0O.js"
+          ]
+        },
+        "index-CYThe0mX.js": {
+          "imports": [
+            "vendor-react-u-dHe8Vs.js",
+            "ui-icons-D6bgji72.js",
+            "vite-preload-DdBB-4Xk.js"
+          ],
+          "dynamicImports": [
+            "ExpertisesPage-BPcuNafF.js",
+            "LotDetailPage-Cd1XP6Wy.js",
+            "RealisationsPage-D2JHIzWq.js",
+            "MethodePage-mx84ZKEQ.js",
+            "SolutionsPage-BySyA8zy.js",
+            "AuditPage-DayK8ZmP.js",
+            "ConfiguratorPage-DXH3cmPp.js",
+            "ContactPage-vm2CRq9O.js",
+            "LegalPages-DoEPSzar.js",
+            "AdminPage-DHfi9gMh.js",
+            "PortalPage-BhI9dTNE.js",
+            "MaterialsPage-BrsC2VC8.js",
+            "materialsSeed-5K12kT7P.js"
+          ]
+        },
+        "AdminPage-DHfi9gMh.js": {
+          "imports": [
+            "vendor-react-u-dHe8Vs.js",
+            "firebase-auth-CZ3jjgDP.js",
+            "ui-icons-D6bgji72.js",
+            "index-CYThe0mX.js",
+            "authMessages-ZRY3Nz9F.js",
+            "pdfExport-ivx1HMgv.js"
+          ],
+          "dynamicImports": []
+        },
+        "AuditPage-DayK8ZmP.js": {
+          "imports": [
+            "vendor-react-u-dHe8Vs.js",
+            "ui-icons-D6bgji72.js",
+            "index-CYThe0mX.js"
+          ],
+          "dynamicImports": []
+        },
+        "ConfiguratorPage-DXH3cmPp.js": {
+          "imports": [
+            "vendor-react-u-dHe8Vs.js",
+            "index-CYThe0mX.js",
+            "ui-icons-D6bgji72.js",
+            "pdfExport-ivx1HMgv.js"
+          ],
+          "dynamicImports": []
+        },
+        "ContactPage-vm2CRq9O.js": {
+          "imports": [
+            "vendor-react-u-dHe8Vs.js",
+            "ui-icons-D6bgji72.js",
+            "index-CYThe0mX.js"
+          ],
+          "dynamicImports": []
+        },
+        "PortalPage-BhI9dTNE.js": {
+          "imports": [
+            "vendor-react-u-dHe8Vs.js",
+            "firebase-auth-CZ3jjgDP.js",
+            "ui-icons-D6bgji72.js",
+            "index-CYThe0mX.js",
+            "pdfExport-ivx1HMgv.js",
+            "materialsSeed-5K12kT7P.js",
+            "authMessages-ZRY3Nz9F.js"
+          ],
+          "dynamicImports": []
+        }
+      }
+    },
+    "networkByRoute": {
+      "method": "dist/ served on 127.0.0.1:4173, CDP Network enabled, cache disabled",
+      "/": {
+        "jsChunks": 5,
+        "totalRawBytes": 402445
+      },
+      "/expertises": {
+        "jsChunks": 6,
+        "totalRawBytes": 406110
+      },
+      "/audit": {
+        "jsChunks": 6,
+        "totalRawBytes": 414538
+      },
+      "/configurateur": {
+        "jsChunks": 7,
+        "totalRawBytes": 453218,
+        "note": "pdfExport loaded; vendor-jspdf & qrcode deferred until export click"
+      },
+      "/contact": {
+        "jsChunks": 6,
+        "totalRawBytes": 410675
+      },
+      "/portal": {
+        "jsChunks": 11,
+        "totalRawBytes": 983982
+      },
+      "/admin": {
+        "jsChunks": 11,
+        "totalRawBytes": 1048958
+      }
+    },
+    "serverOnlyDepsInDist": {
+      "zod": {
+        "clientDistHits": [],
+        "source": "src/shared/schemas.ts:1 (server/routes/*.ts and tests/*.ts only)"
+      },
+      "dxf-parser": {
+        "clientDistHits": [],
+        "source": "server/services/dxfAnalyzer.ts:9"
+      },
+      "firebase-admin": {
+        "clientDistHits": [],
+        "source": "server/middleware/auth.ts:3-4"
+      }
+    },
+    "lazyDataCheck": {
+      "MATERIALS_SEED": {
+        "dataChunk": "materialsSeed-5K12kT7P.js",
+        "indexReference": "property access n.MATERIALS_SEED inside dynamic import callback only"
+      },
+      "PARTNERS_SEED": {
+        "dataChunk": "materialsSeed-5K12kT7P.js",
+        "indexReference": "property access n.PARTNERS_SEED inside dynamic import callback only"
+      }
+    },
+    "initialChunkResidualsSourceBytes": {
+      "src/shared/i18n/ar.ts": 40494,
+      "src/shared/i18n/fr.ts": 33358,
+      "src/shared/lotsSeed.ts": 32756,
+      "src/shared/catalogData.ts": 6788
+    }
+  },
+  "assets": {
+    "legacySrcJpgsRemoved": 15,
+    "copyPluginRemoved": "copy-unbundled-src-assets in vite.config.ts",
+    "publicImagesWebpSize": "1.9M",
+    "renderVerification": {
+      "method": "Headless Chrome 155 on http://localhost:3000/ (naturalWidth > 0 && .webp, 0 console exceptions)",
+      "routesChecked": 15,
+      "brokenImages": 0,
+      "nonWebpImages": 0,
+      "perRoute": {
+        "/": "14/14 ok, 14 webp",
+        "/expertises": "11/11 ok, 11 webp",
+        "/expertises/carrelage_faience": "1/1 ok, 1 webp",
+        "/expertises/habillage_exterieur_facade": "1/1 ok, 1 webp",
+        "/materiaux": "5/5 ok, 5 webp",
+        "/realisations": "6/6 ok, 6 webp",
+        "/methode": "0 img",
+        "/solutions": "0 img",
+        "/audit": "0 img",
+        "/configurateur": "0 img",
+        "/contact": "0 img",
+        "/legal": "0 img",
+        "/privacy": "0 img",
+        "/portal": "0 img",
+        "/admin": "0 img"
+      }
+    }
+  },
+  "i18n": {
+    "frLines": 542,
+    "arLines": 543,
+    "frKeys": 497,
+    "arKeys": 497,
+    "missingInAr": [],
+    "missingInFr": [],
+    "frAuditAfterGap3": {
+      "doubleSpaces": 0,
+      "gluedColonMatches": 1,
+      "gluedColonNote": "admin.companyCertificatesPlaceholder ('ISO 9001:2015' normative identifier, false positive)",
+      "gluedHours": 0,
+      "straightApostrophes": 0,
+      "asciiSpaceBeforeColon": 21,
+      "asciiSpaceBeforeQuestion": 8,
+      "devisCapitalized": [
+        "nav.cta",
+        "cfg.title",
+        "cfg.receiptTitle",
+        "admin.tabQuotes",
+        "cfg.quoteKind.initial"
+      ]
+    },
+    "arModified": false,
+    "note": "Earlier 540 count approximated fr.ts line count (542 lines after EOF trim; closing brace line 540), not object key count (497)."
+  },
+  "perf": {
+    "source": "Headless Chrome 155 via CDP PerformanceObserver against localhost:3000 dev server (1440x900 desktop)",
+    "lighthousePerfScore": "BLOCKED: lighthouse binary absent; npm ls lighthouse -> (empty); npx --yes --offline lighthouse@12 -> ENOTCACHED",
+    "lcp": {
+      "/": "716ms (fresh CDP run, dev server localhost:3000; prior run 1552ms)",
+      "/expertises": "264ms (fresh CDP run, dev server localhost:3000; prior runs 824ms / 348ms)",
+      "/configurateur": "416ms (fresh CDP run, dev server localhost:3000; prior runs 580ms / 436ms)"
+    },
+    "cls": {
+      "/": 0.0007,
+      "/expertises": 0.0224,
+      "/configurateur": 0.0017,
+      "beforeMinHeightFix": {
+        "/": 0.0007,
+        "/expertises": 0.3953,
+        "/configurateur": 0.098
+      }
+    },
+    "tbtProxyForInp": {
+      "/": {
+        "tbtMs": 132,
+        "longTasks": 4,
+        "note": "Dev server localhost:3000 (prior run 659ms / 4); re-measure on prod build + HTTPS"
+      },
+      "/expertises": {
+        "tbtMs": 23,
+        "longTasks": 1,
+        "note": "Dev server localhost:3000 (prior run 161ms / 5)"
+      },
+      "/configurateur": {
+        "tbtMs": 0,
+        "longTasks": 0,
+        "note": "Dev server localhost:3000 (prior run 8ms / 1)"
+      }
+    },
+    "inp": "BLOCKED: requires real user interaction telemetry / CrUX or interactive Lighthouse timespan"
+  },
+  "a11y": {
+    "lighthouseA11yScore": "BLOCKED: lighthouse binary absent; npm ls lighthouse -> (empty); npx --yes --offline lighthouse@12 -> ENOTCACHED",
+    "axeScore": "BLOCKED: npx --yes --offline axe http://localhost:3000/ -> ENOTCACHED",
+    "wcagLevel": "INSPECTED — contrastes calculés manuellement sur 20 paires clés; axe/Lighthouse non exécuté",
+    "manualContrastRatios": [
+      {
+        "id": "light-success-on-white",
+        "fg": "#166534",
+        "bg": "#FFFFFF",
+        "ratio": 7.13,
+        "aaNormalText": true
+      },
+      {
+        "id": "light-success-on-canvas",
+        "fg": "#166534",
+        "bg": "#F8F7F4",
+        "ratio": 6.66,
+        "aaNormalText": true
+      },
+      {
+        "id": "light-success-on-tint",
+        "fg": "#166534",
+        "bg": "#EDF3EE",
+        "ratio": 6.33,
+        "aaNormalText": true
+      },
+      {
+        "id": "light-warning-on-white",
+        "fg": "#92400E",
+        "bg": "#FFFFFF",
+        "ratio": 7.09,
+        "aaNormalText": true
+      },
+      {
+        "id": "light-warning-on-canvas",
+        "fg": "#92400E",
+        "bg": "#F8F7F4",
+        "ratio": 6.62,
+        "aaNormalText": true
+      },
+      {
+        "id": "light-warning-on-tint",
+        "fg": "#92400E",
+        "bg": "#F5EFE8",
+        "ratio": 6.21,
+        "aaNormalText": true
+      },
+      {
+        "id": "light-error-on-white",
+        "fg": "#B91C1C",
+        "bg": "#FFFFFF",
+        "ratio": 6.47,
+        "aaNormalText": true
+      },
+      {
+        "id": "light-error-on-canvas",
+        "fg": "#B91C1C",
+        "bg": "#F8F7F4",
+        "ratio": 6.04,
+        "aaNormalText": true
+      },
+      {
+        "id": "light-error-on-tint",
+        "fg": "#B91C1C",
+        "bg": "#F9ECEA",
+        "ratio": 5.61,
+        "aaNormalText": true
+      },
+      {
+        "id": "light-white-on-error",
+        "fg": "#FFFFFF",
+        "bg": "#B91C1C",
+        "ratio": 6.47,
+        "aaNormalText": true
+      },
+      {
+        "id": "light-text-on-white",
+        "fg": "#17181C",
+        "bg": "#FFFFFF",
+        "ratio": 17.74,
+        "aaNormalText": true
+      },
+      {
+        "id": "light-muted-on-white",
+        "fg": "#5C606B",
+        "bg": "#FFFFFF",
+        "ratio": 6.29,
+        "aaNormalText": true
+      },
+      {
+        "id": "dark-success-on-surface",
+        "fg": "#4ADE80",
+        "bg": "#14171F",
+        "ratio": 10.28,
+        "aaNormalText": true
+      },
+      {
+        "id": "dark-success-on-canvas",
+        "fg": "#4ADE80",
+        "bg": "#0C0E12",
+        "ratio": 11.08,
+        "aaNormalText": true
+      },
+      {
+        "id": "dark-warning-on-surface",
+        "fg": "#FBBF24",
+        "bg": "#14171F",
+        "ratio": 10.73,
+        "aaNormalText": true
+      },
+      {
+        "id": "dark-warning-on-canvas",
+        "fg": "#FBBF24",
+        "bg": "#0C0E12",
+        "ratio": 11.57,
+        "aaNormalText": true
+      },
+      {
+        "id": "dark-error-on-surface",
+        "fg": "#F87171",
+        "bg": "#14171F",
+        "ratio": 6.48,
+        "aaNormalText": true
+      },
+      {
+        "id": "dark-error-on-canvas",
+        "fg": "#F87171",
+        "bg": "#0C0E12",
+        "ratio": 6.98,
+        "aaNormalText": true
+      },
+      {
+        "id": "dark-text-on-canvas",
+        "fg": "#F2F2F0",
+        "bg": "#0C0E12",
+        "ratio": 17.23,
+        "aaNormalText": true
+      },
+      {
+        "id": "dark-muted-on-surface",
+        "fg": "#9BA1AE",
+        "bg": "#14171F",
+        "ratio": 6.91,
+        "aaNormalText": true
+      }
+    ]
+  },
+  "responsive": {
+    "method": "Real headless Chrome 155 via CDP",
+    "viewports": [
+      375,
+      768,
+      1024,
+      1440
+    ],
+    "routes": [
+      "/",
+      "/expertises",
+      "/configurateur",
+      "/contact",
+      "/audit"
+    ],
+    "combosChecked": 20,
+    "horizontalOverflows": 0,
+    "consoleExceptions": 0,
+    "mobileNavDrawerClosesOnRouteChange": true,
+    "configuratorStickyVsMobileBarOverlap": false
+  },
+  "repository": {
+    "baselineTag": "v0.1.0",
+    "layout": "single-repo (src/, server/, src/shared/) — ADR 0001",
+    "hygiene": [
+      ".gitignore",
+      ".editorconfig",
+      ".gitattributes",
+      ".env.example"
+    ],
+    "governance": [
+      "README.md",
+      "LICENSE (pending owner confirmation)",
+      "CONTRIBUTING.md",
+      "SECURITY.md",
+      "CODE_OF_CONDUCT.md",
+      "CHANGELOG.md"
+    ],
+    "githubStandards": [
+      ".github/ISSUE_TEMPLATE/bug_report.yml",
+      ".github/ISSUE_TEMPLATE/feature_request.yml",
+      ".github/ISSUE_TEMPLATE/config.yml",
+      ".github/PULL_REQUEST_TEMPLATE.md",
+      ".github/CODEOWNERS",
+      ".github/dependabot.yml",
+      ".github/workflows/ci.yml"
+    ],
+    "docsAndTemplates": [
+      "docs/architecture.md",
+      "docs/i18n-review-ar.md",
+      "docs/adr/0001-keep-single-repo-layout.md",
+      "docs/adr/0002-code-splitting-and-server-only-deps.md",
+      "docs/archive/patches/",
+      "templates/adr-template.md",
+      "templates/release-notes-template.md",
+      "templates/env.template"
+    ],
+    "secretScan": {
+      "privateKeysOrTokens": 0,
+      "findings": [
+        "server/middleware/auth.ts:32 (default fallback passcode admin123456 — frozen; tracked in BACKLOG.md)",
+        "tests/authUnified.test.ts:61,64,105 (test assertions against default passcode)",
+        "firebase-applet-config.json:4 (Firebase Web client apiKey — public client identifier, not a server secret)"
+      ]
+    },
+    "archivedPatches": [
+      "docs/archive/patches/gap-1-code-splitting.patch",
+      "docs/archive/patches/gap-2-legacy-jpegs.patch",
+      "docs/archive/patches/gap-3-fr-editorial.patch",
+      "docs/archive/patches/gap-4-cls-fix.patch"
+    ]
+  },
+  "deployment": {
+    "baselineTag": "v0.1.0",
+    "adr": "docs/adr/0001-deployment-target.md",
+    "target": {
+      "web": "Amazon S3 (private, OAC) + Amazon CloudFront (ACM us-east-1)",
+      "api": "Amazon ECR + Amazon ECS Fargate behind ALB (ACM target region)",
+      "appRunnerSelected": false,
+      "reason": "Excluded for new AWS accounts without prior explicit regional/availability verification"
+    },
+    "containers": [
+      "infra/Dockerfile.api",
+      "infra/Dockerfile.web",
+      "infra/nginx.web.conf",
+      ".dockerignore",
+      "docker-compose.yml"
+    ],
+    "healthEndpoints": {
+      "liveness": "GET /api/v1/health (server/routes/publicRoutes.ts:26)",
+      "readiness": "GET /api/v1/ready (server/routes/publicRoutes.ts:30)",
+      "webNginx": "GET /healthz (infra/nginx.web.conf:10)"
+    },
+    "workflows": {
+      "ci": ".github/workflows/ci.yml",
+      "deployAws": ".github/workflows/deploy-aws.yml (OIDC role-to-assume, zero static AWS keys)",
+      "release": ".github/workflows/release.yml (tag v*.*.* from CHANGELOG.md)"
+    },
+    "runbook": "docs/deployment.md",
+    "dockerLocalBuild": "BLOCKED: docker build -f infra/Dockerfile.api . -> sh: 1: docker: not found",
+    "externalPending": [
+      "Route 53 / DNS records & ACM TLS certificates",
+      "AWS IAM OIDC provider + deploy role + GitHub Environment variables",
+      "Secrets Manager entries (GEMINI_API_KEY, ADMIN_PASSCODE, ADMIN_SESSION_SECRET)",
+      "Live HTTPS Lighthouse, @axe-core/cli, and field INP telemetry"
+    ]
+  }
+}

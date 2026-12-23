@@ -1,0 +1,46 @@
+name: Bug Report
+description: Report a reproducible defect in MAGNIFIQUE DESIGN
+title: "[bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Clear, concise description of what is broken.
+    validations:
+      required: true
+  - type: input
+    id: route
+    attributes:
+      label: Affected route or endpoint
+      placeholder: "/configurateur or POST /api/v1/quotes/estimate"
+    validations:
+      required: true
+  - type: dropdown
+    id: locale
+    attributes:
+      label: Locale & viewport
+      options:
+        - "FR — desktop (1440px)"
+        - "FR — mobile (375px)"
+        - "AR (RTL) — desktop (1440px)"
+        - "AR (RTL) — mobile (375px)"
+        - "API / Server"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Navigate to...
+        2. Click...
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Expected vs actual (raw logs / screenshots)
+      description: Paste exact console errors, network responses, or measurements.
+    validations:
+      required: true

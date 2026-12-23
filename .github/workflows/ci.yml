@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Typecheck (tsc --noEmit)
+        run: npm run lint
+
+      - name: Test suite (Vitest)
+        run: npm test
+
+      - name: Production build (with manifest)
+        run: NODE_ENV=production npx vite build --manifest
+
+      - name: Verify server-only dependencies stay out of client dist/
+        run: |
+          node -e '
+            const fs = require("fs"), path = require("path");
+            const dir = "dist/assets";
+            const files = fs.readdirSync(dir).filter(f => f.endsWith(".js"));
+            for (const banned of ["dxf-parser", "firebase-admin"]) {
+              const hits = files.filter(f => fs.readFileSync(path.join(dir, f), "utf8").includes(banned));
+              if (hits.length) { console.error("Client bundle leak:", banned, hits); process.exit(1); }
+            }
+            console.log("OK: server-only deps absent from", files.length, "client JS chunks");
+          '
+
+      - name: Upload build manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vite-manifest
+          path: dist/.vite/manifest.json
+          if-no-files-found: warn

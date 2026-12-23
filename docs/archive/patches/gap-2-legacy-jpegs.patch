@@ -1,0 +1,49 @@
+# Gap 2 — P0.3 Remove 15 dead legacy JPEGs and copy-unbundled-src-assets Vite plugin
+# Deleted files (11M total, 0 references in src/):
+#   src/assets/images/hero_finishing_villa_1796592167620.jpg (780029 B)
+#   src/assets/images/lot_carrelage_faience_1797963874101.jpg (731449 B)
+#   src/assets/images/lot_cloisons_1797963872999.jpg (780669 B)
+#   src/assets/images/lot_etancheite_1797963874097.jpg (696089 B)
+#   src/assets/images/lot_faux_plafonds_1797963873326.jpg (674848 B)
+#   src/assets/images/lot_peinture_1797963873338.jpg (642226 B)
+#   src/assets/images/lot_revetements_sols_1797963873334.jpg (667138 B)
+#   src/assets/images/material_alucobond_1797624232219.jpg (602644 B)
+#   src/assets/images/material_fibrociment_1797624230544.jpg (685579 B)
+#   src/assets/images/material_mur_rideau_1797624232591.jpg (655822 B)
+#   src/assets/images/material_trespa_hpl_1797624234418.jpg (745261 B)
+#   src/assets/images/realization_office_after_1796592170857.jpg (882103 B)
+#   src/assets/images/realization_office_before_1796592170777.jpg (1007415 B)
+#   src/assets/images/realization_villa_after_1796592169617.jpg (696269 B)
+#   src/assets/images/realization_villa_before_1796592169193.jpg (1079227 B)
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -1,6 +1,5 @@
+ import tailwindcss from '@tailwindcss/vite';
+ import react from '@vitejs/plugin-react';
+-import fs from 'fs';
+ import path from 'path';
+ import {defineConfig} from 'vite';
+ 
+@@ -8,24 +7,6 @@
+     plugins: [
+       react(),
+       tailwindcss(),
+-      // Copies src/assets into dist/ so root-relative URLs like
+-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
+-      // in production builds. Do not remove.
+-      {
+-        name: 'copy-unbundled-src-assets',
+-        apply: 'build',
+-        closeBundle(error?: Error): void {
+-          if (error) {
+-            return;
+-          }
+-          const distDir = path.resolve(import.meta.dirname, 'dist');
+-          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
+-          const distAssets = path.resolve(distDir, 'src/assets');
+-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
+-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+-          }
+-        },
+-      },
+     ],

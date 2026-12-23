@@ -1,0 +1,24 @@
+* text=auto eol=lf
+
+*.ts text diff=typescript
+*.tsx text diff=typescript
+*.js text
+*.mjs text
+*.json text
+*.css text
+*.html text
+*.md text
+*.yml text
+*.yaml text
+*.patch text
+
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.svg text
+*.ico binary
+*.woff2 binary
+*.pdf binary
+
+bun.lock binary

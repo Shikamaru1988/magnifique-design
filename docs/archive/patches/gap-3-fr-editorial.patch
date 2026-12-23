@@ -1,0 +1,34 @@
+# Gap 3 — P2.1 French editorial polish in src/shared/i18n/fr.ts (ar.ts untouched)
+--- a/src/shared/i18n/fr.ts
++++ b/src/shared/i18n/fr.ts
+@@ -1,7 +1,7 @@
+ export const fr = {
+   // Brand & Top Bar
+   'brand.name': 'MAGNIFIQUE DESIGN',
+-  'brand.tagline': "L'excellence des finitions, la transparence des chantiers.",
++  'brand.tagline': 'L’excellence des finitions, la transparence des chantiers.',
+@@ -23,7 +23,7 @@
+-  'footer.newsletterSubmit': "S'inscrire",
++  'footer.newsletterSubmit': 'S’inscrire',
+@@ -34,7 +34,7 @@
+-  'home.statsSla': '24h à 72h',
++  'home.statsSla': '24 h à 72 h',
+@@ -74,7 +74,7 @@
+-  'faq.a3': 'L1 (Indicatif) sous 24h ouvrées, L2 (Plans / DQE) sous 48h et L3 (Expert TCE / marché public) sous 72h.',
++  'faq.a3': 'L1 (indicatif) sous 24 h ouvrées, L2 (plans / DQE) sous 48 h et L3 (expert TCE / marché public) sous 72 h.',
+@@ -139,7 +139,7 @@
+-  'admin.reparseDoc': 'Ré-analyser (IA)',
++  'admin.reparseDoc': 'Réanalyser (IA)',
+@@ -202,7 +202,7 @@
+-  'contact.sent': 'Votre message a bien été enregistré. Notre équipe vous répond sous 24h ouvrées.',
++  'contact.sent': 'Votre message a bien été enregistré. Notre équipe vous répond sous 24 h ouvrées.',
+@@ -386,9 +386,9 @@
+-  'materials.compareTitle': 'Comparateur rapide côte-à-côte',
++  'materials.compareTitle': 'Comparateur rapide côte à côte',
+   'materials.compareSubtitle': 'Comparez 2 à 3 systèmes façade sur leurs critères techniques clés.',
+-  'materials.compareSelectHint': 'Sélectionnez 2 à 3 systèmes dans les fiches ci-dessous pour les comparer côte-à-côte.',
++  'materials.compareSelectHint': 'Sélectionnez 2 à 3 systèmes dans les fiches ci-dessous pour les comparer côte à côte.',
+@@ -532,6 +532,5 @@
+-export type TranslationKey = keyof typeof fr;
+-
++export type TranslationKey = keyof typeof fr;

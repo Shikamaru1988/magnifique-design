@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  github-release:
+    name: Publish GitHub Release from CHANGELOG.md
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract release notes for tag from CHANGELOG.md
+        id: notes
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const ver = (process.env.VERSION || "").replace(/^v/, "");
+            const text = fs.readFileSync("CHANGELOG.md", "utf8");
+            const header = "## [" + ver + "]";
+            const start = text.indexOf(header);
+            let body = "Release v" + ver + " — see CHANGELOG.md for full details.";
+            if (start !== -1) {
+              const afterHeader = text.indexOf("\n", start);
+              const rest = afterHeader === -1 ? "" : text.slice(afterHeader + 1);
+              const nextIdx = rest.search(/^## \[/m);
+              body = (nextIdx === -1 ? rest : rest.slice(0, nextIdx)).trim();
+            }
+            fs.writeFileSync("release-notes.md", body + "\n");
+            console.log("Extracted release notes bytes:", body.length);
+          '
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "MAGNIFIQUE DESIGN ${GITHUB_REF_NAME}" \
+            --notes-file release-notes.md \
+            --verify-tag

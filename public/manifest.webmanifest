@@ -1,0 +1,23 @@
+{
+  "name": "MAGNIFIQUE DESIGN",
+  "short_name": "MAGNIFIQUE DESIGN",
+  "description": "L'excellence des finitions, la transparence des chantiers. Chiffrage instantané second œuvre et pilotage Diagnostic Chantier.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F7F4",
+  "theme_color": "#9C5B25",
+  "icons": [
+    {
+      "src": "/brand/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/magnifique-designe-monogram.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

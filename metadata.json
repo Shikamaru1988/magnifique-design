@@ -1,0 +1,8 @@
+{
+  "name": "MAGNIFIQUE DESIGN",
+  "description": "L'excellence des finitions, la transparence des chantiers. Plateforme B2B/B2C de chiffrage instantané second œuvre et pilotage Diagnostic Chantier au Maroc.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

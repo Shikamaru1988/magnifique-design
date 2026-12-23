@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/OWNER/REPO/security/advisories/new
+    about: Please review SECURITY.md and report vulnerabilities privately (never in a public issue).

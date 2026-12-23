@@ -1,0 +1,147 @@
+name: Deploy AWS (OIDC)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target GitHub Environment"
+        required: true
+        default: "production"
+        type: choice
+        options:
+          - staging
+          - production
+      image_tag:
+        description: "Override image tag (defaults to tag name or short SHA)"
+        required: false
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-aws-${{ inputs.environment || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, Push ECR, Deploy ECS & Sync S3/CloudFront
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || 'production' }}
+    timeout-minutes: 20
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+      ECS_CONTAINER_NAME: ${{ vars.ECS_CONTAINER_NAME || 'api' }}
+      S3_WEB_BUCKET: ${{ vars.S3_WEB_BUCKET }}
+      CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+      APP_PUBLIC_URL: ${{ vars.APP_PUBLIC_URL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate required repository variables
+        run: |
+          for v in AWS_REGION ECR_REPOSITORY ECS_CLUSTER ECS_SERVICE S3_WEB_BUCKET CLOUDFRONT_DISTRIBUTION_ID APP_PUBLIC_URL; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Missing required GitHub Environment variable: $v"
+              exit 1
+            fi
+          done
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies & verify gates
+        run: |
+          npm install --no-audit --no-fund
+          npm run lint
+          npm test
+          NODE_ENV=production npx vite build --manifest
+
+      - name: Configure AWS credentials via OIDC (no static keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: gha-magnifique-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Compute immutable image tag
+        id: meta
+        run: |
+          if [ -n "${{ inputs.image_tag }}" ]; then
+            TAG="${{ inputs.image_tag }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="sha-${GITHUB_SHA::12}"
+          fi
+          echo "image_tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "image_uri=${{ steps.login-ecr.outputs.registry }}/${ECR_REPOSITORY}:${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push API image to ECR
+        run: |
+          docker build -f infra/Dockerfile.api -t "${{ steps.meta.outputs.image_uri }}" .
+          docker push "${{ steps.meta.outputs.image_uri }}"
+
+      - name: Deploy new ECS Fargate task revision (wait for stability)
+        env:
+          IMAGE_URI: ${{ steps.meta.outputs.image_uri }}
+        run: |
+          TASK_DEF_ARN="$(aws ecs describe-services --cluster "${ECS_CLUSTER}" --services "${ECS_SERVICE}" --query 'services[0].taskDefinition' --output text)"
+          aws ecs describe-task-definition --task-definition "${TASK_DEF_ARN}" --query 'taskDefinition' > taskdef.json
+          node -e '
+            const fs = require("fs");
+            const td = JSON.parse(fs.readFileSync("taskdef.json", "utf8"));
+            for (const k of ["taskDefinitionArn","revision","status","requiresAttributes","compatibilities","registeredAt","registeredBy"]) delete td[k];
+            const c = td.containerDefinitions.find(x => x.name === process.env.ECS_CONTAINER_NAME);
+            if (!c) { console.error("Container not found:", process.env.ECS_CONTAINER_NAME); process.exit(1); }
+            c.image = process.env.IMAGE_URI;
+            fs.writeFileSync("taskdef-next.json", JSON.stringify(td, null, 2));
+          '
+          NEW_TD_ARN="$(aws ecs register-task-definition --cli-input-json file://taskdef-next.json --query 'taskDefinition.taskDefinitionArn' --output text)"
+          echo "Registered revision: ${NEW_TD_ARN}"
+          aws ecs update-service --cluster "${ECS_CLUSTER}" --service "${ECS_SERVICE}" --task-definition "${NEW_TD_ARN}" --force-new-deployment > /dev/null
+          aws ecs wait services-stable --cluster "${ECS_CLUSTER}" --services "${ECS_SERVICE}"
+
+      - name: Sync SPA assets to S3 (immutable /assets, no-cache index.html)
+        run: |
+          aws s3 sync dist/assets "s3://${S3_WEB_BUCKET}/assets" \
+            --cache-control "public,max-age=31536000,immutable" \
+            --delete
+          aws s3 sync dist/images "s3://${S3_WEB_BUCKET}/images" \
+            --cache-control "public,max-age=2592000" \
+            --delete
+          aws s3 sync dist/ "s3://${S3_WEB_BUCKET}/" \
+            --exclude "assets/*" --exclude "images/*" --exclude ".vite/*" \
+            --cache-control "no-cache,max-age=0,must-revalidate" \
+            --delete
+
+      - name: Create targeted CloudFront invalidation
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" \
+            --paths "/index.html" "/manifest.webmanifest" "/brand/*"
+
+      - name: HTTPS smoke checks (/api/v1/health, /api/v1/ready, /)
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 5 --retry-delay 5 "${APP_PUBLIC_URL}/api/v1/health" | grep -q '"status":"ok"'
+          curl -fsS --retry 5 --retry-delay 5 "${APP_PUBLIC_URL}/api/v1/ready"  | grep -q '"status":"ready"'
+          STATUS="$(curl -s -o /dev/null -w '%{http_code}' "${APP_PUBLIC_URL}/")"
+          echo "SPA / HTTP status: ${STATUS}"
+          test "${STATUS}" -eq 200

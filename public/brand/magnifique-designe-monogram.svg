@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">MD — Monogramme MAGNIFIQUE DESIGNE</title>
+  <desc id="desc">Monogramme architectural MD encadré par des repères d’élévation.</desc>
+  <path d="M4 18V4H18M46 4H60V18M60 46V60H46M18 60H4V46" stroke="#9C5B25" stroke-width="2.5" stroke-linecap="square"/>
+  <path d="M11 49V15H15.8L20.5 28.5L25.2 15H30V49H25.5V23.8L20.5 37.2L15.5 23.8V49H11Z" fill="#17181C"/>
+  <path d="M33.5 15H39.5A13.5 17 0 0 1 39.5 49H33.5V15ZM38 19.5V44.5H39.5A9 12.5 0 0 0 39.5 19.5H38Z" fill="#9C5B25" fill-rule="evenodd"/>
+</svg>

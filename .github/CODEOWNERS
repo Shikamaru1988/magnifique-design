@@ -1,0 +1,7 @@
+# Replace placeholder handles with the actual GitHub usernames/teams once pushed.
+*                                @magnifique-design/maintainers
+/server/middleware/auth.ts       @magnifique-design/security
+/firestore.rules                 @magnifique-design/security
+/src/shared/i18n/                @magnifique-design/editorial
+/docs/adr/                       @magnifique-design/maintainers
+/.github/                        @magnifique-design/maintainers

@@ -1,0 +1,42 @@
+# Gap 1 — P0.4 Code-splitting: lazy-load MATERIALS_SEED and PARTNERS_SEED off /
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -15,8 +15,6 @@
+ import { HomePage } from './pages/HomePage.tsx';
+ import {
+   DEFAULT_PUBLIC_SETTINGS,
+-  MATERIALS_SEED,
+-  PARTNERS_SEED,
+   REALIZATIONS_SEED,
+ } from './shared/catalogData.ts';
+ import { LOTS_SEED } from './shared/lotsSeed.ts';
+@@ -112,8 +110,8 @@
+   const { pathname } = useRouter();
+   const [lots, setLots] = useState<PublicLot[]>(LOTS_SEED);
+   const [realizations, setRealizations] = useState<PublicRealization[]>(REALIZATIONS_SEED);
+-  const [materials, setMaterials] = useState<MaterialReference[]>(MATERIALS_SEED);
+-  const [partners, setPartners] = useState<PartnerSupplier[]>(PARTNERS_SEED);
++  const [materials, setMaterials] = useState<MaterialReference[]>([]);
++  const [partners, setPartners] = useState<PartnerSupplier[]>([]);
+   const [settings, setSettings] = useState<PublicSettings>(DEFAULT_PUBLIC_SETTINGS);
+@@ -140,9 +138,20 @@
+       ]);
+       if (matRes.materials.length > 0) setMaterials(matRes.materials);
+       if (prtRes.partners.length > 0) setPartners(prtRes.partners);
++      if (matRes.materials.length === 0 || prtRes.partners.length === 0) {
++        const seed = await import('./shared/materialsSeed.ts');
++        if (matRes.materials.length === 0) setMaterials(seed.MATERIALS_SEED);
++        if (prtRes.partners.length === 0) setPartners(seed.PARTNERS_SEED);
++      }
+       setMaterialsLoaded(true);
+     } catch {
+-      // Fall back cleanly to seed data if offline
++      try {
++        const seed = await import('./shared/materialsSeed.ts');
++        setMaterials((prev) => (prev.length > 0 ? prev : seed.MATERIALS_SEED));
++        setPartners((prev) => (prev.length > 0 ? prev : seed.PARTNERS_SEED));
++      } catch {
++        // Ignore offline dynamic import failure
++      }
+     }
+   }, []);
