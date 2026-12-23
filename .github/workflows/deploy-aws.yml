@@ -70,7 +70,7 @@ jobs:
           NODE_ENV=production npx vite build --manifest
 
       - name: Configure AWS credentials via OIDC (no static keys)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           role-session-name: gha-magnifique-${{ github.run_id }}
