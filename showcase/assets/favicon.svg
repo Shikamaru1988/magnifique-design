@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="MAGNIFIQUE DESIGNE">
+  <title>MAGNIFIQUE DESIGNE</title>
+  <rect width="64" height="64" rx="12" fill="#17181C"/>
+  <path d="M9 20V9H20M44 9H55V20M55 44V55H44M20 55H9V44" stroke="#E09250" stroke-width="2.25" stroke-linecap="square"/>
+  <path d="M15.5 45V19H19.8L23.5 30L27.2 19H31.5V45H27.5V26.2L23.5 37.2L19.5 26.2V45H15.5Z" fill="#F2F2F0"/>
+  <path d="M35 19H40A10 13 0 0 1 40 45H35V19ZM39 23V41H40A6 9 0 0 0 40 23H39Z" fill="#E09250" fill-rule="evenodd"/>
+</svg>
