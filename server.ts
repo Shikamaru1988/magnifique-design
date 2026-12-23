@@ -5,10 +5,10 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import zlib from 'node:zlib';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { createServer as createViteServer } from 'vite';
 import {
   createAuthGuards,
   resolveStaffRole,
+  validateProductionAuthConfig,
   type TokenVerifier,
   type AuthenticatedRequest,
 } from './server/middleware/auth.ts';
@@ -204,8 +204,13 @@ async function startServer() {
   const port = Number(process.env.PORT ?? 3000);
   const isProd = process.env.NODE_ENV === 'production';
 
+  if (isProd) {
+    validateProductionAuthConfig();
+  }
+
   if (!isProd) {
     const hmrDisabled = process.env.DISABLE_HMR === 'true';
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
         middlewareMode: true,

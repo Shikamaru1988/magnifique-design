@@ -3,10 +3,10 @@
 Checklist opérationnelle et matrice **Go / No-Go** avant bascule en production sur **AWS (EC2 + ECR + SSM + S3 privé + DynamoDB + CloudFront)**.
 
 Documents liés :
-- [`docs/AWS_MVP_MIGRATION_GUIDE.md`](./AWS_MVP_MIGRATION_GUIDE.md) — Architecture, schéma DynamoDB single-table & runbook de migration
-- [`docs/ROADMAP_BUILD_RUN.md`](./ROADMAP_BUILD_RUN.md) — Trajectoire POC → MVP → Production
-- [`docs/AUDIT_CHIRURGICAL_LATEST.md`](./AUDIT_CHIRURGICAL_LATEST.md) — Audit chirurgical initial
-- [`../docker-compose.yml`](../docker-compose.yml) & [`../.env.production.example`](../.env.production.example)
+- [`docs/AWS_MVP_MIGRATION_GUIDE.md`](../deployment-studies/undated-aws-mvp-migration-guide.md) — Architecture, schéma DynamoDB single-table & runbook de migration
+- [`docs/ROADMAP_BUILD_RUN.md`](../roadmaps/undated-roadmap-build-run.md) — Trajectoire POC → MVP → Production
+- [`docs/AUDIT_CHIRURGICAL_LATEST.md`](../audits/undated-audit-chirurgical-latest.md) — Audit chirurgical initial
+- [`../../../docker-compose.yml`](../../../docker-compose.yml) & `.env.production.example` *(historical reference; not present in current repository)*
 
 ---
 
