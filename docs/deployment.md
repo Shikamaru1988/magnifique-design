@@ -1,4 +1,34 @@
-# Deployment Runbook — GitHub → AWS (OIDC)
+# Deployment Runbook — Phased Architecture
+
+## Phase 1 (Current Target): Single EC2 Monolith
+- **Runtime:** Node.js 22 LTS, single Express + React/Vite monolith (`npm start` → `NODE_ENV=production tsx server.ts`).
+- **Process Manager:** `systemd` (`magnifique-design.service`) with `ExecStartPre` verifying `/var/lib/magnifique-design/data` exists.
+- **Reverse Proxy & TLS:** Nginx on `:80`/`:443` (Let's Encrypt) proxying to `127.0.0.1:3000` (`client_max_body_size 26m;`).
+- **Persistence:** Local JSON (`/var/lib/magnifique-design/data/magnifique_store.json`) and local uploads (`/var/lib/magnifique-design/data/uploads/`), symlinked from `<release>/.data` → `/var/lib/magnifique-design/data`.
+- **Optional Integrations:** Firebase (client Auth + Firestore sync) and AWS (DynamoDB/S3) are **not required** for Phase 1 local-first startup.
+- **Required Production Env Vars (`/etc/magnifique-design/env`):**
+  - `NODE_ENV=production`
+  - `PORT=3000`
+  - `STORAGE_DRIVER=json`
+  - `DOCUMENT_STORAGE_DRIVER=local`
+  - `ADMIN_SESSION_SECRET` (≥ 32 chars, cryptographically random)
+  - `ADMIN_PASSCODE` (≥ 12 chars, non-default)
+- **Local Acceptance & Preview:** Run `bash scripts/local-production.sh` (supports `test`, `preview`, `status`, `stop`, `clean`) to validate build, `npm ci --omit=dev`, production startup, auth, persistence, uploads, and restart in an isolated `/tmp/md-local-prod-*` environment.
+- **Health & Readiness:**
+  - `GET /api/v1/health` — liveness (`200 ok`).
+  - `GET /api/v1/ready` — verifies store initialization and `.data` `R_OK | W_OK` (`200 ready` or `503 not_ready`).
+- **Upgrade / Rollback / Backup:**
+  - **Upgrade:** Backup `/var/lib/magnifique-design/data` → extract `magnifique-design-v<X.Y.Z>.tar.gz` (verified via `.sha256`) → symlink `.data` → repoint `current` → `systemctl restart magnifique-design` → verify `/api/v1/ready`.
+  - **Rollback:** Repoint `current` symlink to previous release → `systemctl restart magnifique-design` (never auto-restores data).
+  - **Backup / Restore:** `tar -czf /var/lib/magnifique-design/backups/data-<ts>.tar.gz -C /var/lib/magnifique-design data`; restore requires `systemctl stop magnifique-design` first.
+
+## Phase 2 & Phase 3 (PLANNED)
+- **Phase 2:** Evaluate extraction of `.NET` APIs and `Python` processing services only after Phase 1 is stable.
+- **Phase 3:** Evaluate `S3` (`DOCUMENT_STORAGE_DRIVER=s3`) and other AWS managed services when justified.
+
+---
+
+# Historical Reference — GitHub → AWS (OIDC)
 
 Architecture decision: **[`docs/adr/0001-deployment-target.md`](./adr/0001-deployment-target.md)**  
 Baseline tag: **`v0.1.0`**

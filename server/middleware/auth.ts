@@ -32,6 +32,21 @@ export function getExpectedAdminPasscode(): string {
   return configured && configured.length > 0 ? configured : 'admin123456';
 }
 
+export function validateProductionAuthConfig(): void {
+  const sessionSecret = process.env.ADMIN_SESSION_SECRET?.trim() ?? '';
+  if (sessionSecret.length < 32) {
+    throw new Error(
+      'INVALID_AUTH_CONFIG: ADMIN_SESSION_SECRET must be set to at least 32 characters in production.'
+    );
+  }
+  const passcode = process.env.ADMIN_PASSCODE?.trim() ?? '';
+  if (passcode.length < 12 || passcode === 'admin123456') {
+    throw new Error(
+      'INVALID_AUTH_CONFIG: ADMIN_PASSCODE must be set to at least 12 characters and must not use the default passcode in production.'
+    );
+  }
+}
+
 function sha256Digest(value: string): Buffer {
   return crypto.createHash('sha256').update(value, 'utf8').digest();
 }

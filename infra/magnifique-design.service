@@ -1,0 +1,22 @@
+[Unit]
+Description=MAGNIFIQUE DESIGN Monolith (Node.js 22 / Express)
+After=network.target
+RequiresMountsFor=/var/lib/magnifique-design
+
+[Service]
+Type=simple
+User=magnifique
+Group=magnifique
+WorkingDirectory=/opt/magnifique-design/current
+Environment=REQUIRE_EBS_MOUNT=true
+EnvironmentFile=/etc/magnifique-design/env
+ExecStartPre=/opt/magnifique-design/current/scripts/preflight-storage.sh
+ExecStart=/usr/bin/npm start
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

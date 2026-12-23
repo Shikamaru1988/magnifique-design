@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { Express, Request, RequestHandler, Response } from 'express';
 import {
   ContactRequestSchema,
@@ -29,11 +31,15 @@ export function registerPublicRoutes(
 
   app.get('/api/v1/ready', (_req: Request, res: Response) => {
     try {
-      const lotsCount = store.getPublicLots().length;
+      store.getPublicSettings();
+      if (store.driver === 'json') {
+        const dataDir = path.resolve(process.cwd(), '.data');
+        fs.accessSync(dataDir, fs.constants.R_OK | fs.constants.W_OK);
+      }
       res.json({
-        status: lotsCount > 0 ? 'ready' : 'degraded',
+        status: 'ready',
         service: 'magnifique-design',
-        lotsCount,
+        storageDriver: store.driver,
         timestamp: new Date().toISOString(),
       });
     } catch {
