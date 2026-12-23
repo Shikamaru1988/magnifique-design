@@ -17,6 +17,10 @@
 - **Health & Readiness:**
   - `GET /api/v1/health` — liveness (`200 ok`).
   - `GET /api/v1/ready` — verifies store initialization and `.data` `R_OK | W_OK` (`200 ready` or `503 not_ready`).
+- **Build Release Artifact:** `bash scripts/build-release.sh` (requires `Node.js >=24.12.0` and clean Git tree; outputs `release-artifacts/magnifique-design-v<X.Y.Z>.tar.gz`, `.sha256`, and `RELEASE_MANIFEST.json`).
+- **Install / Upgrade / Rollback:**
+  - **Install / Upgrade:** `bash scripts/install-release.sh <artifact.tar.gz>` (verifies `.sha256`, extracts to `/opt/magnifique-design/releases/`, symlinks `.data` → `/var/lib/magnifique-design/data`, updates `current` symlink). Then `sudo systemctl restart magnifique-design` and verify `/api/v1/ready`.
+  - **Rollback:** `bash scripts/rollback-release.sh <release-dir-name>` (repoints `current` symlink without touching `/var/lib/magnifique-design/data`), then `sudo systemctl restart magnifique-design`.
 - **Upgrade / Rollback / Backup:**
   - **Upgrade:** Backup `/var/lib/magnifique-design/data` → extract `magnifique-design-v<X.Y.Z>.tar.gz` (verified via `.sha256`) → symlink `.data` → repoint `current` → `systemctl restart magnifique-design` → verify `/api/v1/ready`.
   - **Rollback:** Repoint `current` symlink to previous release → `systemctl restart magnifique-design` (never auto-restores data).

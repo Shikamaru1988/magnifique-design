@@ -3,10 +3,10 @@
 Document de référence pour la migration **sans big-bang** de **MAGNIFIQUE DESIGN** vers une architecture de production **AWS (EC2 + ECR + SSM + S3 privé + DynamoDB + CloudFront)** pilotée par **GitHub Actions OIDC**.
 
 Liens croisés :
-- [`docs/ROADMAP_BUILD_RUN.md`](./ROADMAP_BUILD_RUN.md) — Trajectoire Build → Run & gates Go/No-Go
-- [`docs/AUDIT_CHIRURGICAL_LATEST.md`](./AUDIT_CHIRURGICAL_LATEST.md) — Audit chirurgical initial (Top 5 actions ROI)
-- [`../docker-compose.yml`](../docker-compose.yml) — Service conteneur `app` aligné sur `IMAGE_TAG`
-- [`../.env.production.example`](../.env.production.example) — Modèle d'environnement de production (sans secrets)
+- [`docs/ROADMAP_BUILD_RUN.md`](../roadmaps/undated-roadmap-build-run.md) — Trajectoire Build → Run & gates Go/No-Go
+- [`docs/AUDIT_CHIRURGICAL_LATEST.md`](../audits/undated-audit-chirurgical-latest.md) — Audit chirurgical initial (Top 5 actions ROI)
+- [`../../../docker-compose.yml`](../../../docker-compose.yml) — Service conteneur `app` aligné sur `IMAGE_TAG`
+- `.env.production.example` *(historical reference; not present in current repository)* — Modèle d'environnement de production (sans secrets)
 
 ---
 

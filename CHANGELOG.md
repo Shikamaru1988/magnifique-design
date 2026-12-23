@@ -3,6 +3,11 @@
 All notable changes to **MAGNIFIQUE DESIGN** are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [Unreleased] — Release Artifact & EC2 Readiness
+- Added `scripts/build-release.sh` (reproducible tarball + `.sha256` + `RELEASE_MANIFEST.json` on `Node.js >=24.12.0`).
+- Added `scripts/install-release.sh` and `scripts/rollback-release.sh` for `/opt/magnifique-design/releases/` + `.data` symlink management.
+- Added `.github/workflows/release-artifact.yml` (tag-triggered artifact build & upload; no auto-deploy).
+
 ## [0.1.0-local-accepted] — 2026-12-23 (Local Freeze)
 
 ### Added
@@ -10,7 +15,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 - `package-lock.json` generated on Node.js / npm.
 - Persistent storage preflight script (`scripts/preflight-storage.sh`) and `systemd` unit (`infra/magnifique-design.service` with `RequiresMountsFor=/var/lib/magnifique-design`).
 - One-command local production acceptance & browser preview script (`scripts/local-production.sh` supporting `test`, `preview`, `status`, `stop`, `clean`).
-- Manual E2E testing guide (`docs/E2E-TEST-GUIDE.md`).
+- Manual E2E testing guide (`docs/e2e-test-guide.md`).
 - Automated tests: `tests/authProduction.test.ts` and `tests/readiness.test.ts`.
 
 ### Known Limitations / Remaining EC2 Verification

@@ -1,6 +1,6 @@
 # ROADMAP, EXPLOITATION (BUILD → RUN) & STANDARDS B2B MAROC
 
-Document lié depuis [`README.md`](../README.md). Complète l'audit archivé dans [`docs/AUDIT_CHIRURGICAL_LATEST.md`](./AUDIT_CHIRURGICAL_LATEST.md), le guide de migration production [`docs/AWS_MVP_MIGRATION_GUIDE.md`](./AWS_MVP_MIGRATION_GUIDE.md) et la checklist de bascule [`docs/MISE_EN_PROD_CHECKLIST.md`](./MISE_EN_PROD_CHECKLIST.md).
+Document lié depuis [`README.md`](../README.md). Complète l'audit archivé dans [`docs/AUDIT_CHIRURGICAL_LATEST.md`](../audits/undated-audit-chirurgical-latest.md), le guide de migration production [`docs/AWS_MVP_MIGRATION_GUIDE.md`](../deployment-studies/undated-aws-mvp-migration-guide.md) et la checklist de bascule [`docs/MISE_EN_PROD_CHECKLIST.md`](../audits/undated-mise-en-prod-checklist.md).
 
 ---
 
@@ -18,7 +18,7 @@ Document lié depuis [`README.md`](../README.md). Complète l'audit archivé dan
   - Abstraction `DataStore` (`STORAGE_DRIVER=json|dynamodb` via `server/store.ts` sans changer `server/routes/*`) et durcissement documentaire S3/local (`DOCUMENT_STORAGE_DRIVER=local|s3`, allowlist stricte, SHA-256, RBAC `OWNER`/`ADMIN`/`PM`, URLs présignées courtes).
 - **Gates qualité atteints** : `tsc --noEmit` (0 erreur), `vite build` OK, `vitest` **10/10 fichiers (40/40 tests verts)** dont parité FR/AR stricte (`tests/i18n.test.ts`), sécurité documentaire (`tests/documentSecurity.test.ts`) et swap `DataStore` (`tests/dataStore.test.ts`).
 
-### Phase Production AWS *(Critères Go / No-Go — voir [`docs/AWS_MVP_MIGRATION_GUIDE.md`](./AWS_MVP_MIGRATION_GUIDE.md))*
+### Phase Production AWS *(Critères Go / No-Go — voir [`docs/AWS_MVP_MIGRATION_GUIDE.md`](../deployment-studies/undated-aws-mvp-migration-guide.md))*
 - **Déjà soldé dans le code** :
   - `ADMIN_BOOTSTRAP_EMAILS` remplace le `BOOTSTRAP_ADMIN_EMAIL` codé en dur (`server/middleware/auth.ts`, fail-closed).
   - Marque unifiée **`MAGNIFIQUE DESIGN`**, direction **`AHMAD LAMCHACH`**, téléphones **`0661414590`** / WhatsApp **`0691434849`**.
@@ -31,7 +31,7 @@ Document lié depuis [`README.md`](../README.md). Complète l'audit archivé dan
   - Remplacer `og-card.svg` par `og-card.png` (1200×630) et mettre `dist/index.html` en cache mémoire au démarrage prod (`server.ts`).
 - **Sortie (Go-Live)** :
   - **Tests** : `npm run lint`, `npm run build`, `npm test` verts sur la branche de release + test fumée sur `/configurateur`, `/materiaux`, `/expertises/habillage_exterieur_facade`, `/portal` (`noindex, nofollow`), `/admin`, `/audit` en FR **et** AR/RTL.
-  - **Déploiement** : pipeline GitHub Actions OIDC → ECR (`IMAGE_TAG`) → SSM (`docker compose up -d`) + healthcheck `GET /api/v1/health` OK et rollback testé (voir [`docker-compose.yml`](../docker-compose.yml) & [`AWS_MVP_MIGRATION_GUIDE.md`](./AWS_MVP_MIGRATION_GUIDE.md)).
+  - **Déploiement** : pipeline GitHub Actions OIDC → ECR (`IMAGE_TAG`) → SSM (`docker compose up -d`) + healthcheck `GET /api/v1/health` OK et rollback testé (voir [`docker-compose.yml`](../../../docker-compose.yml) & [`AWS_MVP_MIGRATION_GUIDE.md`](../deployment-studies/undated-aws-mvp-migration-guide.md)).
   - **Données** : migration one-shot JSON → DynamoDB vérifiée à **0 écart** sur les compteurs d'entités.
 
 ---
@@ -48,7 +48,7 @@ Document lié depuis [`README.md`](../README.md). Complète l'audit archivé dan
 | `NODE_ENV` | `production` en prod | Bascule sur le service statique `dist/` au lieu du middleware Vite. |
 | `DISABLE_HMR` | Dev/iFrame | `true` pour désactiver HMR/file watching dans les environnements managés. |
 
-*(Références : [`.env.example`](../.env.example) pour le local, [`.env.production.example`](../.env.production.example) et [`AWS_MVP_MIGRATION_GUIDE.md`](./AWS_MVP_MIGRATION_GUIDE.md) pour AWS MVP.)*
+*(Références : [`.env.example`](../../../.env.example) pour le local, `.env.production.example` *(historical reference; not present in current repository)* et [`AWS_MVP_MIGRATION_GUIDE.md`](../deployment-studies/undated-aws-mvp-migration-guide.md) pour AWS MVP.)*
 
 ### 2.2 Séquence de build & démarrage
 
