@@ -129,11 +129,16 @@ describe('Accepted quote immutability guard', () => {
     expect(quoteAfterCatalog.internalLines).toEqual(snapshotBefore.internalLines);
     expect(quoteAfterCatalog.approvedSnapshot).toEqual(approvedSnapshotBefore);
 
-    // Change public settings (legal mentions / TVA rate) and confirm public receipt still exposes frozen snapshot
+    // Change public settings (legal mentions / decennale / TVA rate) and confirm public receipt still exposes frozen snapshot
+    const initialDecennale = approvedSnapshotBefore.legalMentions?.decennale;
     const settingsRes = await request(app)
       .patch('/api/v1/admin/settings')
       .set('Authorization', authHeader)
-      .send({ tvaRatePercent: 10, pdfFooterFr: 'Nouvelle mention modifiée après approbation' });
+      .send({
+        tvaRatePercent: 10,
+        decennale: 'Police Modifiée 999999',
+        pdfFooterFr: 'Nouvelle mention modifiée après approbation',
+      });
     expect(settingsRes.status).toBe(200);
 
     const publicReceiptRes = await request(app).get(
@@ -142,6 +147,8 @@ describe('Accepted quote immutability guard', () => {
     expect(publicReceiptRes.status).toBe(200);
     expect(publicReceiptRes.body.receipt.approvedSnapshot).toEqual(approvedSnapshotBefore);
     expect(publicReceiptRes.body.receipt.approvedSnapshot.tvaRatePercent).toBe(20);
+    expect(publicReceiptRes.body.receipt.approvedSnapshot.legalMentions?.decennale).toBe(initialDecennale);
+    expect(publicReceiptRes.body.receipt.approvedSnapshot.integrityHash).toMatch(/^[0-9a-f]{64}$/);
 
     // Allow explicit amendment transition via dedicated schema
     const amendTransitionRes = await request(app)

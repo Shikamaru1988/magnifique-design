@@ -9,16 +9,11 @@ import {
 } from '../../../packages/shared/schemas.ts';
 import type { StaffRole } from '../../../packages/shared/types.ts';
 import type { AuthenticatedRequest, VerifiedTokenPayload } from '../middleware/auth.ts';
+import { sendApiError } from '../middleware/errorResponse.ts';
 import { resolveConfinedUploadPath } from '../services/fileSecurity.ts';
+import { safeTokenMatch } from '../stores/domainHelpers.ts';
 import type { ServerDataStore } from '../stores/store.ts';
 import { registerDiagnosticSiteRoutes } from './diagnosticSiteRoutes.ts';
-
-function safeTokenMatch(provided: string, expected: string): boolean {
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || a.length === 0) return false;
-  return crypto.timingSafeEqual(a, b);
-}
 
 export function registerDiagnosticRoutes(
   app: Express,
@@ -38,7 +33,7 @@ export function registerDiagnosticRoutes(
     const token = typeof req.query.token === 'string' ? req.query.token : '';
     const project = store.getPublicProjectByReference(String(req.params.reference), token);
     if (!project) {
-      res.status(404).json({ error: 'PORTAL_PROJECT_NOT_FOUND' });
+      sendApiError(res, 404, 'PORTAL_PROJECT_NOT_FOUND');
       return;
     }
     res.json({ project });
@@ -60,7 +55,7 @@ export function registerDiagnosticRoutes(
       );
 
     if (!projectWithPhoto) {
-      res.status(404).json({ error: 'PHOTO_NOT_FOUND' });
+      sendApiError(res, 404, 'PHOTO_NOT_FOUND');
       return;
     }
 
@@ -81,21 +76,21 @@ export function registerDiagnosticRoutes(
     }
 
     if (!authorized) {
-      res.status(403).json({ error: 'PHOTO_ACCESS_DENIED' });
+      sendApiError(res, 403, 'PHOTO_ACCESS_DENIED');
       return;
     }
 
     try {
       const fullPath = resolveConfinedUploadPath(photoKey, options.uploadBaseDir);
       if (!fs.existsSync(fullPath)) {
-        res.status(404).json({ error: 'FILE_NOT_ON_DISK' });
+        sendApiError(res, 404, 'FILE_NOT_ON_DISK');
         return;
       }
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.type(path.extname(fullPath));
       fs.createReadStream(fullPath).pipe(res);
     } catch {
-      res.status(403).json({ error: 'PHOTO_ACCESS_DENIED' });
+      sendApiError(res, 403, 'PHOTO_ACCESS_DENIED');
     }
   });
 
@@ -109,13 +104,13 @@ export function registerDiagnosticRoutes(
   app.get('/api/v1/me/projects/:id', requireVerifiedUser(), (req: AuthenticatedRequest, res: Response) => {
     const project = store.getProjectById(String(req.params.id));
     if (!project) {
-      res.status(404).json({ error: 'PROJECT_NOT_FOUND' });
+      sendApiError(res, 404, 'PROJECT_NOT_FOUND');
       return;
     }
     const email = req.auth?.email.toLowerCase() ?? '';
     const isStaff = req.auth?.staffRole && ['OWNER', 'ADMIN', 'PM'].includes(req.auth.staffRole);
     if (project.clientEmail.toLowerCase() !== email && !isStaff) {
-      res.status(403).json({ error: 'FORBIDDEN_PROJECT_ACCESS' });
+      sendApiError(res, 403, 'FORBIDDEN_PROJECT_ACCESS');
       return;
     }
     res.json({ project });
@@ -132,7 +127,7 @@ export function registerDiagnosticRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const project = store.convertQuoteToProject(String(req.params.id));
       if (!project) {
-        res.status(404).json({ error: 'QUOTE_NOT_FOUND' });
+        sendApiError(res, 404, 'QUOTE_NOT_FOUND');
         return;
       }
       store.appendAuditLog({
@@ -153,12 +148,12 @@ export function registerDiagnosticRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const parsed = UpdateDiagnosticProjectStatusSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: 'INVALID_PROJECT_UPDATE', issues: parsed.error.issues });
+        sendApiError(res, 400, 'INVALID_PROJECT_UPDATE', { issues: parsed.error.issues });
         return;
       }
       const existing = store.getProjectById(String(req.params.id));
       if (!existing) {
-        res.status(404).json({ error: 'PROJECT_NOT_FOUND' });
+        sendApiError(res, 404, 'PROJECT_NOT_FOUND');
         return;
       }
 
@@ -219,12 +214,12 @@ export function registerDiagnosticRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const parsed = CreateDiagnosticMilestoneSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: 'INVALID_MILESTONE_INPUT', issues: parsed.error.issues });
+        sendApiError(res, 400, 'INVALID_MILESTONE_INPUT', { issues: parsed.error.issues });
         return;
       }
       const existing = store.getProjectById(String(req.params.id));
       if (!existing) {
-        res.status(404).json({ error: 'PROJECT_NOT_FOUND' });
+        sendApiError(res, 404, 'PROJECT_NOT_FOUND');
         return;
       }
 
@@ -261,18 +256,18 @@ export function registerDiagnosticRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const parsed = UpdateDiagnosticMilestoneSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: 'INVALID_MILESTONE_UPDATE', issues: parsed.error.issues });
+        sendApiError(res, 400, 'INVALID_MILESTONE_UPDATE', { issues: parsed.error.issues });
         return;
       }
       const existing = store.getProjectById(String(req.params.id));
       if (!existing) {
-        res.status(404).json({ error: 'PROJECT_NOT_FOUND' });
+        sendApiError(res, 404, 'PROJECT_NOT_FOUND');
         return;
       }
       const mId = String(req.params.milestoneId);
       const found = existing.milestones.some((m) => m.id === mId);
       if (!found) {
-        res.status(404).json({ error: 'MILESTONE_NOT_FOUND' });
+        sendApiError(res, 404, 'MILESTONE_NOT_FOUND');
         return;
       }
 

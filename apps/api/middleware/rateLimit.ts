@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { sendApiError } from './errorResponse.ts';
 
 interface RateBucket {
   timestamps: number[];
@@ -32,7 +33,7 @@ export function createRateLimiter(options: { windowMs: number; maxRequests: numb
 
     if (bucket.timestamps.length >= options.maxRequests) {
       res.setHeader('Retry-After', String(Math.ceil(options.windowMs / 1000)));
-      res.status(429).json({ error: 'RATE_LIMIT_EXCEEDED' });
+      sendApiError(res, 429, 'RATE_LIMIT_EXCEEDED');
       return;
     }
 

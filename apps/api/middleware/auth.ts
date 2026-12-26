@@ -5,6 +5,7 @@ import { getAuth, type Auth } from 'firebase-admin/auth';
 import firebaseConfig from '../../../firebase-applet-config.json' with { type: 'json' };
 import type { StaffRole } from '../../../packages/shared/types.ts';
 import { getServerConfig } from '../config.ts';
+import { sendApiError } from './errorResponse.ts';
 
 let cachedAdminAuth: Auth | null = null;
 
@@ -289,21 +290,37 @@ function isSameOriginMutationAllowed(req: Request): boolean {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
     return true;
   }
-  const origin = req.headers.origin;
-  if (!origin || typeof origin !== 'string') {
-    return true;
+  const secFetchSite = String(req.headers['sec-fetch-site'] ?? '').toLowerCase();
+  if (secFetchSite === 'cross-site') {
+    return false;
   }
   const hostHeader = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? '')
     .split(',')[0]
     .trim()
     .toLowerCase();
   if (!hostHeader) return true;
-  try {
-    const parsedOrigin = new URL(origin);
-    return parsedOrigin.host.toLowerCase() === hostHeader;
-  } catch {
-    return false;
+
+  const origin = req.headers.origin;
+  if (typeof origin === 'string' && origin.length > 0) {
+    try {
+      return new URL(origin).host.toLowerCase() === hostHeader;
+    } catch {
+      return false;
+    }
   }
+
+  const referer = req.headers.referer;
+  if (typeof referer === 'string' && referer.length > 0) {
+    try {
+      return new URL(referer).host.toLowerCase() === hostHeader;
+    } catch {
+      return false;
+    }
+  }
+
+  // Non-browser / same-origin proxy calls may omit both Origin and Referer;
+  // SameSite=Lax cookie + Sec-Fetch-Site check above still block cross-site CSRF.
+  return true;
 }
 
 export async function verifyBearerToken(
@@ -333,13 +350,12 @@ export function createAuthGuards(verifier?: TokenVerifier) {
         try {
           const decoded = await verifyBearerToken(req, verifier);
           if (!decoded) {
-            res.status(401).json({ error: 'AUTH_REQUIRED', correlationId: req.correlationId });
+            sendApiError(res, 401, 'AUTH_REQUIRED', { correlationId: req.correlationId });
             return;
           }
 
           if (decoded.email_verified !== true) {
-            res.status(403).json({
-              error: 'EMAIL_NOT_VERIFIED',
+            sendApiError(res, 403, 'EMAIL_NOT_VERIFIED', {
               message: 'Veuillez vérifier votre adresse email avant d’accéder à cet espace.',
               correlationId: req.correlationId,
             });
@@ -348,7 +364,7 @@ export function createAuthGuards(verifier?: TokenVerifier) {
 
           const staffRole = resolveStaffRole(decoded.email);
           if (!staffRole || !allowedRoles.includes(staffRole)) {
-            res.status(403).json({ error: 'FORBIDDEN_ROLE', correlationId: req.correlationId });
+            sendApiError(res, 403, 'FORBIDDEN_ROLE', { correlationId: req.correlationId });
             return;
           }
 
@@ -362,7 +378,7 @@ export function createAuthGuards(verifier?: TokenVerifier) {
           };
           next();
         } catch {
-          res.status(401).json({ error: 'INVALID_TOKEN', correlationId: req.correlationId });
+          sendApiError(res, 401, 'INVALID_TOKEN', { correlationId: req.correlationId });
         }
         return;
       }
@@ -370,16 +386,16 @@ export function createAuthGuards(verifier?: TokenVerifier) {
       // Parallel signed HttpOnly cookie session check for passcode login
       const sessionCheck = verifyAdminSessionCookie(req);
       if (sessionCheck.status === 'invalid') {
-        res.status(401).json({ error: 'INVALID_SESSION', correlationId: req.correlationId });
+        sendApiError(res, 401, 'INVALID_SESSION', { correlationId: req.correlationId });
         return;
       }
       if (sessionCheck.status === 'valid') {
         if (!isSameOriginMutationAllowed(req)) {
-          res.status(403).json({ error: 'ORIGIN_MISMATCH', correlationId: req.correlationId });
+          sendApiError(res, 403, 'ORIGIN_MISMATCH', { correlationId: req.correlationId });
           return;
         }
         if (!allowedRoles.includes(sessionCheck.payload.role)) {
-          res.status(403).json({ error: 'FORBIDDEN_ROLE', correlationId: req.correlationId });
+          sendApiError(res, 403, 'FORBIDDEN_ROLE', { correlationId: req.correlationId });
           return;
         }
         req.auth = {
@@ -394,7 +410,7 @@ export function createAuthGuards(verifier?: TokenVerifier) {
         return;
       }
 
-      res.status(401).json({ error: 'AUTH_REQUIRED', correlationId: req.correlationId });
+      sendApiError(res, 401, 'AUTH_REQUIRED', { correlationId: req.correlationId });
     };
   }
 
@@ -403,13 +419,12 @@ export function createAuthGuards(verifier?: TokenVerifier) {
       try {
         const decoded = await verifyBearerToken(req, verifier);
         if (!decoded) {
-          res.status(401).json({ error: 'AUTH_REQUIRED', correlationId: req.correlationId });
+          sendApiError(res, 401, 'AUTH_REQUIRED', { correlationId: req.correlationId });
           return;
         }
 
         if (decoded.email_verified !== true || !decoded.email) {
-          res.status(403).json({
-            error: 'EMAIL_NOT_VERIFIED',
+          sendApiError(res, 403, 'EMAIL_NOT_VERIFIED', {
             message: 'Veuillez vérifier votre adresse email avant d’accéder à votre espace client.',
             correlationId: req.correlationId,
           });
@@ -427,7 +442,7 @@ export function createAuthGuards(verifier?: TokenVerifier) {
         };
         next();
       } catch {
-        res.status(401).json({ error: 'INVALID_TOKEN', correlationId: req.correlationId });
+        sendApiError(res, 401, 'INVALID_TOKEN', { correlationId: req.correlationId });
       }
     };
   }

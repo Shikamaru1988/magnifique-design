@@ -15,6 +15,10 @@ Central navigation for **MAGNIFIQUE DESIGN** technical documentation.
 - **[ADR 0002 — Single Repo Layout](adr/0002-keep-single-repo-layout.md)**
 - **[ADR 0003 — Code Splitting & Server-Only Deps](adr/0003-code-splitting-and-server-only-deps.md)**
 - **[ADR 0004 — Deferred Observability Stack](adr/0004-deferred-observability-stack.md)**
+- **[ADR 0005 — Modular Monolith Layout](adr/0005-modular-monolith-layout.md)**
+- **[ADR 0006 — Server-Side Pricing & Immutable Quotes](adr/0006-server-pricing-and-immutable-quotes.md)**
+- **[ADR 0007 — Vercel Ephemeral Storage Boundary](adr/0007-vercel-ephemeral-storage-boundary.md)**
+- **[ADR 0008 — Single Write Authority & Auth Boundary](adr/0008-single-write-source-and-auth-boundary.md)**
 - **[Observability Gaps](observability-gaps.md)**
 - **[Guides](guides/github-to-aws.md)**
 - **[Historical Documentation Archive](archive/README.md)** — Audits, roadmaps, and migration studies.

@@ -6,11 +6,13 @@ import type { Express, Request, RequestHandler, Response } from 'express';
 import {
   ContactRequestSchema,
   EstimateRequestSchema,
+  LotSlugEnum,
   NewsletterRequestSchema,
   QuoteDraftSchema,
   SubmitQuoteRequestSchema,
 } from '../../../packages/shared/schemas.ts';
 import type { AdminQuoteRecord, SubmittedQuoteReceipt } from '../../../packages/shared/types.ts';
+import { sendApiError } from '../middleware/errorResponse.ts';
 import {
   computePublicEstimate,
   computeValidUntilIso,
@@ -62,7 +64,7 @@ export function registerPublicRoutes(
   app.get('/api/v1/lots/:slug', (req: Request, res: Response) => {
     const lot = store.getPublicLotBySlug(String(req.params.slug));
     if (!lot) {
-      res.status(404).json({ error: 'LOT_NOT_FOUND' });
+      sendApiError(res, 404, 'LOT_NOT_FOUND');
       return;
     }
     setPublicCache(res);
@@ -82,7 +84,10 @@ export function registerPublicRoutes(
       items = items.filter((item) => item.city.toLowerCase() === city.toLowerCase());
     }
     if (lotId && lotId !== 'ALL') {
-      items = items.filter((item) => item.lotIds.includes(lotId as never));
+      const parsedLot = LotSlugEnum.safeParse(lotId);
+      items = parsedLot.success
+        ? items.filter((item) => item.lotIds.includes(parsedLot.data))
+        : [];
     }
     setPublicCache(res);
     res.json({ realizations: items });
@@ -106,7 +111,7 @@ export function registerPublicRoutes(
   app.get('/api/v1/materials/:slug', (req: Request, res: Response) => {
     const material = store.getPublicMaterialBySlug(String(req.params.slug));
     if (!material) {
-      res.status(404).json({ error: 'MATERIAL_NOT_FOUND' });
+      sendApiError(res, 404, 'MATERIAL_NOT_FOUND');
       return;
     }
     setPublicCache(res);
@@ -121,7 +126,7 @@ export function registerPublicRoutes(
   app.post('/api/v1/quotes/estimate', estimateLimiter, (req: Request, res: Response) => {
     const parsed = EstimateRequestSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'INVALID_ESTIMATE_INPUT', issues: parsed.error.issues });
+      sendApiError(res, 400, 'INVALID_ESTIMATE_INPUT', { issues: parsed.error.issues });
       return;
     }
 
@@ -139,7 +144,7 @@ export function registerPublicRoutes(
   app.post('/api/v1/quotes/draft', estimateLimiter, (req: Request, res: Response) => {
     const parsed = QuoteDraftSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'INVALID_DRAFT_INPUT', issues: parsed.error.issues });
+      sendApiError(res, 400, 'INVALID_DRAFT_INPUT', { issues: parsed.error.issues });
       return;
     }
     const saved = store.upsertDraft(parsed.data);
@@ -149,7 +154,7 @@ export function registerPublicRoutes(
   app.get('/api/v1/quotes/draft/:token', (req: Request, res: Response) => {
     const draft = store.getDraft(String(req.params.token));
     if (!draft) {
-      res.status(404).json({ error: 'DRAFT_NOT_FOUND' });
+      sendApiError(res, 404, 'DRAFT_NOT_FOUND');
       return;
     }
     res.json({ draft });
@@ -158,13 +163,13 @@ export function registerPublicRoutes(
   app.post('/api/v1/quotes', submitLimiter, (req: Request, res: Response) => {
     const parsed = SubmitQuoteRequestSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'INVALID_QUOTE_INPUT', issues: parsed.error.issues });
+      sendApiError(res, 400, 'INVALID_QUOTE_INPUT', { issues: parsed.error.issues });
       return;
     }
 
     const created = createQuoteFromSubmission(store, parsed.data);
     if (!created.ok) {
-      res.status(created.status).json({ error: created.error });
+      sendApiError(res, created.status, created.error);
       return;
     }
 
@@ -175,7 +180,7 @@ export function registerPublicRoutes(
     const token = typeof req.query.token === 'string' ? req.query.token : '';
     const record = store.getPublicQuoteByReference(String(req.params.reference), token);
     if (!record) {
-      res.status(404).json({ error: 'QUOTE_NOT_FOUND' });
+      sendApiError(res, 404, 'QUOTE_NOT_FOUND');
       return;
     }
 
@@ -209,7 +214,7 @@ export function registerPublicRoutes(
   app.post('/api/v1/contact', submitLimiter, (req: Request, res: Response) => {
     const parsed = ContactRequestSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'INVALID_CONTACT_INPUT', issues: parsed.error.issues });
+      sendApiError(res, 400, 'INVALID_CONTACT_INPUT', { issues: parsed.error.issues });
       return;
     }
     const lead = store.addContact(parsed.data);
@@ -219,7 +224,7 @@ export function registerPublicRoutes(
   app.post('/api/v1/newsletter', submitLimiter, (req: Request, res: Response) => {
     const parsed = NewsletterRequestSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'INVALID_NEWSLETTER_INPUT', issues: parsed.error.issues });
+      sendApiError(res, 400, 'INVALID_NEWSLETTER_INPUT', { issues: parsed.error.issues });
       return;
     }
     const sub = store.addNewsletter(parsed.data.email, parsed.data.locale);

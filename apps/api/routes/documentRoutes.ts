@@ -14,6 +14,7 @@ import type {
   StoredDocumentRecord,
 } from '../../../packages/shared/types.ts';
 import { requireAdmin as defaultRequireAdmin, type AuthenticatedRequest } from '../middleware/auth.ts';
+import { sendApiError } from '../middleware/errorResponse.ts';
 import { analyzeDocumentBatch } from '../services/documentIntelligence.ts';
 import {
   ALLOWED_EXTENSIONS,
@@ -38,18 +39,12 @@ import {
   createLocalObjectStorageAdapter,
   type ObjectStorageAdapter,
 } from '../services/objectStorage.ts';
+import { safeTokenMatch } from '../stores/domainHelpers.ts';
 import type { ServerDataStore } from '../stores/store.ts';
 
 export type { DocumentAnalyzerFn };
 
 const DOCUMENT_ADMIN_ROLES: StaffRole[] = ['OWNER', 'ADMIN', 'PM'];
-
-function safeTokenMatch(provided: string, expected: string): boolean {
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || a.length === 0) return false;
-  return crypto.timingSafeEqual(a, b);
-}
 
 function readDocumentAccessToken(req: Request): string {
   const headerToken = req.headers['x-document-token'];
@@ -112,10 +107,12 @@ export function registerDocumentRoutes(
             multerErr && typeof multerErr === 'object' && 'code' in multerErr
               ? String((multerErr as { code?: unknown }).code)
               : '';
-          res.status(code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({
-            error: code === 'LIMIT_FILE_SIZE' ? 'FILE_TOO_LARGE' : 'UPLOAD_LIMIT_OR_FORMAT_ERROR',
-            maxFileBytes: MAX_FILE_BYTES,
-          });
+          sendApiError(
+            res,
+            code === 'LIMIT_FILE_SIZE' ? 413 : 400,
+            code === 'LIMIT_FILE_SIZE' ? 'FILE_TOO_LARGE' : 'UPLOAD_LIMIT_OR_FORMAT_ERROR',
+            { maxFileBytes: MAX_FILE_BYTES }
+          );
           return;
         }
 
@@ -123,13 +120,13 @@ export function registerDocumentRoutes(
         let batchId = '';
         try {
           if (files.length === 0) {
-            res.status(400).json({ error: 'NO_FILES_UPLOADED' });
+            sendApiError(res, 400, 'NO_FILES_UPLOADED');
             return;
           }
 
           const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
           if (totalBytes > MAX_BATCH_BYTES) {
-            res.status(413).json({ error: 'BATCH_TOO_LARGE', maxBatchBytes: MAX_BATCH_BYTES });
+            sendApiError(res, 413, 'BATCH_TOO_LARGE', { maxBatchBytes: MAX_BATCH_BYTES });
             return;
           }
 
@@ -140,7 +137,8 @@ export function registerDocumentRoutes(
           const now = new Date().toISOString();
 
           const validatedFiles: Array<{
-            buffer: Buffer;
+            filePath?: string;
+            memoryBuffer?: Buffer;
             size: number;
             cleanName: string;
             ext: string;
@@ -153,7 +151,7 @@ export function registerDocumentRoutes(
             const file = files[idx];
             const buffer = file.path ? fs.readFileSync(file.path) : file.buffer;
             if (!buffer || file.size === 0 || buffer.length === 0) {
-              res.status(400).json({ error: 'EMPTY_FILE_NOT_ALLOWED' });
+              sendApiError(res, 400, 'EMPTY_FILE_NOT_ALLOWED');
               return;
             }
 
@@ -161,23 +159,24 @@ export function registerDocumentRoutes(
             const ext = path.extname(cleanName).toLowerCase();
 
             if (!ALLOWED_EXTENSIONS.has(ext)) {
-              res.status(400).json({ error: 'UNSUPPORTED_FILE_EXTENSION', fileName: cleanName });
+              sendApiError(res, 400, 'UNSUPPORTED_FILE_EXTENSION', { fileName: cleanName });
               return;
             }
 
             if (!isClientMimeCompatible(ext, file.mimetype)) {
-              res.status(400).json({ error: 'MIME_TYPE_MISMATCH', fileName: cleanName });
+              sendApiError(res, 400, 'MIME_TYPE_MISMATCH', { fileName: cleanName });
               return;
             }
 
             const magic = verifyMagicBytes(ext, buffer);
             if (!magic.valid) {
-              res.status(400).json({ error: 'INVALID_FILE_SIGNATURE', fileName: cleanName });
+              sendApiError(res, 400, 'INVALID_FILE_SIGNATURE', { fileName: cleanName });
               return;
             }
 
             validatedFiles.push({
-              buffer,
+              filePath: file.path,
+              memoryBuffer: file.path ? undefined : buffer,
               size: file.size,
               cleanName,
               ext,
@@ -189,8 +188,10 @@ export function registerDocumentRoutes(
 
           const storedDocs: StoredDocumentRecord[] = [];
           for (const vf of validatedFiles) {
+            const fileBuffer = vf.filePath ? fs.readFileSync(vf.filePath) : vf.memoryBuffer!;
+            vf.memoryBuffer = undefined;
             const { storageKey, deduplicated } = await objectStorage.putDeduplicated({
-              buffer: vf.buffer,
+              buffer: fileBuffer,
               ext: vf.ext,
               mimeType: vf.normalizedMime,
               sha256: vf.sha256,
@@ -263,7 +264,7 @@ export function registerDocumentRoutes(
             })
           );
           if (!res.headersSent) {
-            res.status(500).json({ error: 'DOCUMENT_STORAGE_ERROR' });
+            sendApiError(res, 500, 'DOCUMENT_STORAGE_ERROR');
           }
         } finally {
           cleanupTempFiles(files);
@@ -279,7 +280,7 @@ export function registerDocumentRoutes(
     const token = readDocumentAccessToken(req);
     const job = store.getBatchJob(batchId);
     if (!job || !safeTokenMatch(token, job.accessToken)) {
-      res.status(404).json({ error: 'DOCUMENT_BATCH_NOT_FOUND' });
+      sendApiError(res, 404, 'DOCUMENT_BATCH_NOT_FOUND');
       return;
     }
 
@@ -302,7 +303,7 @@ export function registerDocumentRoutes(
     const token = readDocumentAccessToken(req);
     const doc = store.getDocumentById(id);
     if (!doc || !safeTokenMatch(token, doc.accessToken)) {
-      res.status(404).json({ error: 'DOCUMENT_NOT_FOUND' });
+      sendApiError(res, 404, 'DOCUMENT_NOT_FOUND');
       return;
     }
 
@@ -325,7 +326,7 @@ export function registerDocumentRoutes(
     async (req: AuthenticatedRequest, res: Response) => {
       const doc = store.getDocumentById(String(req.params.id));
       if (!doc) {
-        res.status(404).json({ error: 'DOCUMENT_NOT_FOUND' });
+        sendApiError(res, 404, 'DOCUMENT_NOT_FOUND');
         return;
       }
 
@@ -366,7 +367,7 @@ export function registerDocumentRoutes(
 
       const doc = store.getDocumentById(String(req.params.id));
       if (!doc) {
-        res.status(404).json({ error: 'DOCUMENT_NOT_FOUND' });
+        sendApiError(res, 404, 'DOCUMENT_NOT_FOUND');
         return;
       }
 
@@ -399,14 +400,14 @@ export function registerDocumentRoutes(
 
         const stream = objectStorage.openLocalReadStream(doc.storageKey);
         if (!stream) {
-          res.status(404).json({ error: 'FILE_NOT_ON_DISK' });
+          sendApiError(res, 404, 'FILE_NOT_ON_DISK');
           return;
         }
         res.setHeader('Content-Disposition', buildSafeAttachmentHeader(doc.fileName));
         res.type(doc.mimeType);
         stream.pipe(res);
       } catch {
-        res.status(403).json({ error: 'FILE_ACCESS_DENIED' });
+        sendApiError(res, 403, 'FILE_ACCESS_DENIED');
       }
     }
   );

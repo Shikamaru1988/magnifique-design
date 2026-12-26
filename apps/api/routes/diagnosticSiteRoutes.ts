@@ -11,6 +11,7 @@ import {
 } from '../../../packages/shared/schemas.ts';
 import type { StaffRole } from '../../../packages/shared/types.ts';
 import type { AuthenticatedRequest } from '../middleware/auth.ts';
+import { sendApiError } from '../middleware/errorResponse.ts';
 import {
   cleanupTempFiles,
   createTempUploadStorage,
@@ -52,12 +53,12 @@ export function registerDiagnosticSiteRoutes(
       const runWithBody = (photoKeys: string[]) => {
         const parsed = CreateDiagnosticLogSchema.safeParse(req.body);
         if (!parsed.success) {
-          res.status(400).json({ error: 'INVALID_SITE_LOG_INPUT', issues: parsed.error.issues });
+          sendApiError(res, 400, 'INVALID_SITE_LOG_INPUT', { issues: parsed.error.issues });
           return;
         }
         const existing = store.getProjectById(String(req.params.id));
         if (!existing) {
-          res.status(404).json({ error: 'PROJECT_NOT_FOUND' });
+          sendApiError(res, 404, 'PROJECT_NOT_FOUND');
           return;
         }
 
@@ -88,7 +89,7 @@ export function registerDiagnosticSiteRoutes(
       if (contentType.includes('multipart/form-data')) {
         photoUpload.array('photos', 4)(req, res, (err: unknown) => {
           if (err) {
-            res.status(400).json({ error: 'INVALID_PHOTO_UPLOAD' });
+            sendApiError(res, 400, 'INVALID_PHOTO_UPLOAD');
             return;
           }
           const files = (req.files as Express.Multer.File[] | undefined) ?? [];
@@ -99,7 +100,7 @@ export function registerDiagnosticSiteRoutes(
               const ext = path.extname(cleanName).toLowerCase();
               const buffer = f.path ? fs.readFileSync(f.path) : f.buffer;
               if (!buffer || !PHOTO_EXTENSIONS.has(ext) || !verifyMagicBytes(ext, buffer).valid) {
-                res.status(400).json({ error: 'INVALID_PHOTO_SIGNATURE' });
+                sendApiError(res, 400, 'INVALID_PHOTO_SIGNATURE');
                 return;
               }
               validated.push({ buffer, ext });
@@ -125,12 +126,12 @@ export function registerDiagnosticSiteRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const parsed = CreateQualityCheckpointSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: 'INVALID_CHECKPOINT_INPUT', issues: parsed.error.issues });
+        sendApiError(res, 400, 'INVALID_CHECKPOINT_INPUT', { issues: parsed.error.issues });
         return;
       }
       const existing = store.getProjectById(String(req.params.id));
       if (!existing) {
-        res.status(404).json({ error: 'PROJECT_NOT_FOUND' });
+        sendApiError(res, 404, 'PROJECT_NOT_FOUND');
         return;
       }
 
@@ -163,17 +164,17 @@ export function registerDiagnosticSiteRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const parsed = UpdateQualityCheckpointSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: 'INVALID_CHECKPOINT_UPDATE', issues: parsed.error.issues });
+        sendApiError(res, 400, 'INVALID_CHECKPOINT_UPDATE', { issues: parsed.error.issues });
         return;
       }
       const existing = store.getProjectById(String(req.params.id));
       if (!existing) {
-        res.status(404).json({ error: 'PROJECT_NOT_FOUND' });
+        sendApiError(res, 404, 'PROJECT_NOT_FOUND');
         return;
       }
       const cpId = String(req.params.checkpointId);
       if (!existing.checkpoints.some((c) => c.id === cpId)) {
-        res.status(404).json({ error: 'CHECKPOINT_NOT_FOUND' });
+        sendApiError(res, 404, 'CHECKPOINT_NOT_FOUND');
         return;
       }
       const checkpoints = existing.checkpoints.map((c) =>
@@ -206,12 +207,12 @@ export function registerDiagnosticSiteRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const parsed = UpsertDiagnosticReceptionSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: 'INVALID_RECEPTION_INPUT', issues: parsed.error.issues });
+        sendApiError(res, 400, 'INVALID_RECEPTION_INPUT', { issues: parsed.error.issues });
         return;
       }
       const existing = store.getProjectById(String(req.params.id));
       if (!existing) {
-        res.status(404).json({ error: 'PROJECT_NOT_FOUND' });
+        sendApiError(res, 404, 'PROJECT_NOT_FOUND');
         return;
       }
 

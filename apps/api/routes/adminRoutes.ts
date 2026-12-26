@@ -19,6 +19,7 @@ import {
 } from '../middleware/auth.ts';
 import type { StaffRole } from '../../../packages/shared/types.ts';
 import type { RequestHandler } from 'express';
+import { sendApiError } from '../middleware/errorResponse.ts';
 import { applyAdminQuoteUpdate } from '../services/quoteService.ts';
 import type { ServerDataStore } from '../stores/store.ts';
 
@@ -39,7 +40,7 @@ export function registerAdminRoutes(
       res.setHeader('Cache-Control', 'private, no-store');
       const rawPasscode = req.body && typeof req.body === 'object' ? (req.body as { passcode?: unknown }).passcode : undefined;
       if (typeof rawPasscode !== 'string' || rawPasscode.trim().length === 0) {
-        res.status(400).json({ error: 'INVALID_PASSCODE_INPUT', correlationId: req.correlationId });
+        sendApiError(res, 400, 'INVALID_PASSCODE_INPUT', { correlationId: req.correlationId });
         return;
       }
 
@@ -50,7 +51,7 @@ export function registerAdminRoutes(
             correlationId: req.correlationId,
           })
         );
-        res.status(401).json({ error: 'INVALID_PASSCODE', correlationId: req.correlationId });
+        sendApiError(res, 401, 'INVALID_PASSCODE', { correlationId: req.correlationId });
         return;
       }
 
@@ -99,13 +100,13 @@ export function registerAdminRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const parsed = AdminUpdateQuoteSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: 'INVALID_ADMIN_QUOTE_UPDATE', issues: parsed.error.issues });
+        sendApiError(res, 400, 'INVALID_ADMIN_QUOTE_UPDATE', { issues: parsed.error.issues });
         return;
       }
 
       const existing = store.getQuoteById(String(req.params.id));
       if (!existing) {
-        res.status(404).json({ error: 'QUOTE_NOT_FOUND' });
+        sendApiError(res, 404, 'QUOTE_NOT_FOUND');
         return;
       }
 
@@ -116,7 +117,7 @@ export function registerAdminRoutes(
         store.getPublicSettings()
       );
       if (!result.ok) {
-        res.status(result.status).json({ error: result.error, message: result.message });
+        sendApiError(res, result.status, result.error, { message: result.message });
         return;
       }
 
@@ -149,12 +150,12 @@ export function registerAdminRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const parsed = AdminUpdateLotSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: 'INVALID_LOT_UPDATE', issues: parsed.error.issues });
+        sendApiError(res, 400, 'INVALID_LOT_UPDATE', { issues: parsed.error.issues });
         return;
       }
       const updated = store.updateLot(String(req.params.id), parsed.data);
       if (!updated) {
-        res.status(404).json({ error: 'LOT_NOT_FOUND' });
+        sendApiError(res, 404, 'LOT_NOT_FOUND');
         return;
       }
       store.appendAuditLog({
@@ -175,12 +176,12 @@ export function registerAdminRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const parsed = AdminOuvrageUpdateSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: 'INVALID_OUVRAGE_UPDATE', issues: parsed.error.issues });
+        sendApiError(res, 400, 'INVALID_OUVRAGE_UPDATE', { issues: parsed.error.issues });
         return;
       }
       const updated = store.updateOuvrage(String(req.params.id), parsed.data);
       if (!updated) {
-        res.status(404).json({ error: 'OUVRAGE_NOT_FOUND' });
+        sendApiError(res, 404, 'OUVRAGE_NOT_FOUND');
         return;
       }
       store.appendAuditLog({
@@ -209,7 +210,7 @@ export function registerAdminRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const parsed = AdminRealizationInputSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: 'INVALID_REALIZATION_INPUT', issues: parsed.error.issues });
+        sendApiError(res, 400, 'INVALID_REALIZATION_INPUT', { issues: parsed.error.issues });
         return;
       }
       const saved = store.upsertRealization(parsed.data);
@@ -232,7 +233,7 @@ export function registerAdminRoutes(
       const id = String(req.params.id);
       const removed = store.deleteRealization(id);
       if (!removed) {
-        res.status(404).json({ error: 'REALIZATION_NOT_FOUND' });
+        sendApiError(res, 404, 'REALIZATION_NOT_FOUND');
         return;
       }
       store.appendAuditLog({
@@ -253,7 +254,7 @@ export function registerAdminRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const parsed = AdminSettingsUpdateSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: 'INVALID_SETTINGS_UPDATE', issues: parsed.error.issues });
+        sendApiError(res, 400, 'INVALID_SETTINGS_UPDATE', { issues: parsed.error.issues });
         return;
       }
       const updated = store.updateSettings(parsed.data);
@@ -283,7 +284,7 @@ export function registerAdminRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const parsed = AdminMaterialInputSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: 'INVALID_MATERIAL_INPUT', issues: parsed.error.issues });
+        sendApiError(res, 400, 'INVALID_MATERIAL_INPUT', { issues: parsed.error.issues });
         return;
       }
       const saved = store.upsertMaterial(parsed.data);
@@ -306,7 +307,7 @@ export function registerAdminRoutes(
       const id = String(req.params.id);
       const removed = store.deleteMaterial(id);
       if (!removed) {
-        res.status(404).json({ error: 'MATERIAL_NOT_FOUND' });
+        sendApiError(res, 404, 'MATERIAL_NOT_FOUND');
         return;
       }
       store.appendAuditLog({
@@ -331,7 +332,7 @@ export function registerAdminRoutes(
     (req: AuthenticatedRequest, res: Response) => {
       const parsed = AdminPartnerInputSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: 'INVALID_PARTNER_INPUT', issues: parsed.error.issues });
+        sendApiError(res, 400, 'INVALID_PARTNER_INPUT', { issues: parsed.error.issues });
         return;
       }
       const saved = store.upsertPartner(parsed.data);
@@ -354,7 +355,7 @@ export function registerAdminRoutes(
       const id = String(req.params.id);
       const removed = store.deletePartner(id);
       if (!removed) {
-        res.status(404).json({ error: 'PARTNER_NOT_FOUND' });
+        sendApiError(res, 404, 'PARTNER_NOT_FOUND');
         return;
       }
       store.appendAuditLog({

@@ -184,4 +184,48 @@ describe('Disk-backed multer upload non-regression (PDF/DXF/XLSX/DOCX + site pho
     expect(logRes.body.project.logs[0].photoKeys).toHaveLength(1);
     expect(countTempFiles()).toBe(0);
   });
+
+  it('returns 413 FILE_TOO_LARGE on oversized single file and cleans up temp files', async () => {
+    const oversized = Buffer.alloc(25 * 1024 * 1024 + 1, 0x41);
+    oversized.write('%PDF-1.4\n', 0, 'ascii');
+
+    const res = await request(app)
+      .post('/api/v1/documents/upload')
+      .attach('files', oversized, { filename: 'huge.pdf', contentType: 'application/pdf' });
+
+    expect(res.status).toBe(413);
+    expect(res.body.error).toBe('FILE_TOO_LARGE');
+    expect(countTempFiles()).toBe(0);
+  });
+
+  it('returns 413 BATCH_TOO_LARGE when total batch exceeds 100 MB and cleans up temp files', async () => {
+    const chunk21Mb = Buffer.alloc(21 * 1024 * 1024, 0x41);
+    chunk21Mb.write('%PDF-1.4\n', 0, 'ascii');
+
+    const res = await request(app)
+      .post('/api/v1/documents/upload')
+      .attach('files', chunk21Mb, { filename: 'p1.pdf', contentType: 'application/pdf' })
+      .attach('files', chunk21Mb, { filename: 'p2.pdf', contentType: 'application/pdf' })
+      .attach('files', chunk21Mb, { filename: 'p3.pdf', contentType: 'application/pdf' })
+      .attach('files', chunk21Mb, { filename: 'p4.pdf', contentType: 'application/pdf' })
+      .attach('files', chunk21Mb, { filename: 'p5.pdf', contentType: 'application/pdf' });
+
+    expect(res.status).toBe(413);
+    expect(res.body.error).toBe('BATCH_TOO_LARGE');
+    expect(countTempFiles()).toBe(0);
+  });
+
+  it('rejects corrupt OOXML zip (.xlsx) and cleans up temp files', async () => {
+    const corruptZip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00, 0xff, 0xff, 0xde, 0xad, 0xbe, 0xef]);
+    const res = await request(app)
+      .post('/api/v1/documents/upload')
+      .attach('files', corruptZip, {
+        filename: 'corrupt.xlsx',
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('INVALID_FILE_SIGNATURE');
+    expect(countTempFiles()).toBe(0);
+  });
 });
