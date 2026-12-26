@@ -59,13 +59,14 @@ cleanup() {
 trap cleanup EXIT
 
 STAGE_DIR="$STAGE_PARENT/$RELEASE_LABEL"
-mkdir -p "$STAGE_DIR/src" "$STAGE_DIR/scripts" "$STAGE_DIR/infra" "$STAGE_DIR/templates"
+mkdir -p "$STAGE_DIR/apps" "$STAGE_DIR/packages" "$STAGE_DIR/scripts" "$STAGE_DIR/infra" "$STAGE_DIR/templates"
 
 npm ci --no-audit --no-fund >"$BUILD_LOG" 2>&1
 npm run build >>"$BUILD_LOG" 2>&1
 
-cp -r dist server server.ts package.json package-lock.json tsconfig.json firebase-applet-config.json "$STAGE_DIR/"
-cp -r src/shared "$STAGE_DIR/src/"
+cp -r dist package.json package-lock.json tsconfig.json firebase-applet-config.json "$STAGE_DIR/"
+cp -r apps/api "$STAGE_DIR/apps/"
+cp -r packages/shared "$STAGE_DIR/packages/"
 cp scripts/preflight-storage.sh scripts/install-release.sh scripts/rollback-release.sh "$STAGE_DIR/scripts/"
 cp infra/magnifique-design.service "$STAGE_DIR/infra/"
 [ -f templates/env.template ] && cp templates/env.template "$STAGE_DIR/templates/"

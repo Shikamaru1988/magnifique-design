@@ -58,10 +58,10 @@ if [ "$CMD" = "preview" ]; then
   DATA_DIR="$WORK_DIR/data"
   LOG_FILE="$WORK_DIR/server.log"
   PID_FILE="$WORK_DIR/server.pid"
-  mkdir -p "$STAGE_DIR" "$DATA_DIR/uploads"
-  cp -r dist server server.ts package.json package-lock.json tsconfig.json firebase-applet-config.json "$STAGE_DIR/"
-  mkdir -p "$STAGE_DIR/src"
-  cp -r src/shared "$STAGE_DIR/src/"
+  mkdir -p "$STAGE_DIR/apps" "$STAGE_DIR/packages" "$DATA_DIR/uploads"
+  cp -r dist package.json package-lock.json tsconfig.json firebase-applet-config.json "$STAGE_DIR/"
+  cp -r apps/api "$STAGE_DIR/apps/"
+  cp -r packages/shared "$STAGE_DIR/packages/"
   ln -s "$DATA_DIR" "$STAGE_DIR/.data"
   (cd "$STAGE_DIR" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null 2>&1)
   PORT="$(node -e 'const n=require("net");const s=n.createServer();s.listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close();});')"
@@ -76,7 +76,7 @@ if [ "$CMD" = "preview" ]; then
     DOCUMENT_STORAGE_DRIVER=local \
     ADMIN_SESSION_SECRET="$ADMIN_SECRET" \
     ADMIN_PASSCODE="$ADMIN_PASS" \
-    nohup node "$STAGE_DIR/node_modules/.bin/tsx" "$STAGE_DIR/server.ts" >>"$LOG_FILE" 2>&1 </dev/null &
+    nohup node "$STAGE_DIR/node_modules/.bin/tsx" "$STAGE_DIR/apps/api/index.ts" >>"$LOG_FILE" 2>&1 </dev/null &
     echo $! >"$PID_FILE"
   )
   for _ in $(seq 1 40); do
@@ -180,10 +180,10 @@ else
 fi
 
 if [ "$R_BUILD" = "PASS" ]; then
-  mkdir -p "$STAGE_DIR" "$DATA_DIR/uploads"
-  cp -r dist server server.ts package.json package-lock.json tsconfig.json firebase-applet-config.json "$STAGE_DIR/"
-  mkdir -p "$STAGE_DIR/src"
-  cp -r src/shared "$STAGE_DIR/src/"
+  mkdir -p "$STAGE_DIR/apps" "$STAGE_DIR/packages" "$DATA_DIR/uploads"
+  cp -r dist package.json package-lock.json tsconfig.json firebase-applet-config.json "$STAGE_DIR/"
+  cp -r apps/api "$STAGE_DIR/apps/"
+  cp -r packages/shared "$STAGE_DIR/packages/"
   ln -s "$DATA_DIR" "$STAGE_DIR/.data"
   if (cd "$STAGE_DIR" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null 2>&1) && [ -x "$STAGE_DIR/node_modules/.bin/tsx" ]; then
     R_PROD_DEPS="PASS"
@@ -206,7 +206,7 @@ if [ "$R_PROD_DEPS" = "PASS" ]; then
       DOCUMENT_STORAGE_DRIVER=local \
       ADMIN_SESSION_SECRET="$ADMIN_SECRET" \
       ADMIN_PASSCODE="$ADMIN_PASS" \
-      node "$STAGE_DIR/node_modules/.bin/tsx" "$STAGE_DIR/server.ts" >>"$LOG_FILE" 2>&1
+      node "$STAGE_DIR/node_modules/.bin/tsx" "$STAGE_DIR/apps/api/index.ts" >>"$LOG_FILE" 2>&1
     ) &
     echo $! >"$PID_FILE"
     for _ in $(seq 1 40); do
