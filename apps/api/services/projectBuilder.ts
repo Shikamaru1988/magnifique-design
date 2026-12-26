@@ -4,7 +4,7 @@ import type {
   DiagnosticMilestone,
   DiagnosticProject,
   PublicLot,
-} from '../../src/shared/types.ts';
+} from '../../../packages/shared/types.ts';
 
 export function computeProjectProgress(milestones: DiagnosticMilestone[]): number {
   if (milestones.length === 0) return 0;

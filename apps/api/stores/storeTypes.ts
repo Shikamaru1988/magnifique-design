@@ -4,7 +4,7 @@ import {
   MATERIALS_SEED,
   PARTNERS_SEED,
   REALIZATIONS_SEED,
-} from '../src/shared/catalogData.ts';
+} from '../../../packages/shared/catalogData.ts';
 import type {
   AdminQuoteRecord,
   AuditLogRecord,
@@ -18,8 +18,8 @@ import type {
   PublicRealization,
   PublicSettings,
   StoredDocumentRecord,
-} from '../src/shared/types.ts';
-import { OUVRAGES_SEED } from './pricingCatalog.ts';
+} from '../../../packages/shared/types.ts';
+import { OUVRAGES_SEED } from '../services/pricingCatalog.ts';
 
 export interface StoredDraft {
   token: string;

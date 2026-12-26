@@ -6,11 +6,11 @@ import {
   CreateDiagnosticMilestoneSchema,
   UpdateDiagnosticMilestoneSchema,
   UpdateDiagnosticProjectStatusSchema,
-} from '../../src/shared/schemas.ts';
-import type { StaffRole } from '../../src/shared/types.ts';
+} from '../../../packages/shared/schemas.ts';
+import type { StaffRole } from '../../../packages/shared/types.ts';
 import type { AuthenticatedRequest, VerifiedTokenPayload } from '../middleware/auth.ts';
 import { resolveConfinedUploadPath } from '../services/fileSecurity.ts';
-import type { ServerDataStore } from '../store.ts';
+import type { ServerDataStore } from '../stores/store.ts';
 import { registerDiagnosticSiteRoutes } from './diagnosticSiteRoutes.ts';
 
 function safeTokenMatch(provided: string, expected: string): boolean {

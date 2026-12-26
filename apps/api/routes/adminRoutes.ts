@@ -7,8 +7,8 @@ import {
   AdminSettingsUpdateSchema,
   AdminUpdateLotSchema,
   AdminUpdateQuoteSchema,
-} from '../../src/shared/schemas.ts';
-import type { AdminQuoteRecord } from '../../src/shared/types.ts';
+} from '../../../packages/shared/schemas.ts';
+import type { AdminQuoteRecord } from '../../../packages/shared/types.ts';
 import {
   clearAdminSessionCookie,
   createAdminSessionCookieValue,
@@ -17,10 +17,10 @@ import {
   verifyAdminPasscode,
   type AuthenticatedRequest,
 } from '../middleware/auth.ts';
-import type { StaffRole } from '../../src/shared/types.ts';
+import type { StaffRole } from '../../../packages/shared/types.ts';
 import type { RequestHandler } from 'express';
-import { computeValidUntilIso, DEFAULT_QUOTE_VALIDITY_DAYS } from '../pricingEngine.ts';
-import type { ServerDataStore } from '../store.ts';
+import { applyAdminQuoteUpdate } from '../services/quoteService.ts';
+import type { ServerDataStore } from '../stores/store.ts';
 
 export function registerAdminRoutes(
   app: Express,
@@ -109,42 +109,18 @@ export function registerAdminRoutes(
         return;
       }
 
-      const adj =
-        parsed.data.commercialAdjustmentPercent ?? existing.commercialAdjustmentPercent;
-      const multiplier = 1 + adj / 100;
-      const baseSubtotal = existing.internalLines.reduce((acc, l) => acc + l.lineHt, 0);
-      const subtotalHt = Math.round(baseSubtotal * multiplier * 100) / 100;
-      const tva = Math.round(subtotalHt * 0.2 * 100) / 100;
-      const totalTtc = Math.round((subtotalHt + tva) * 100) / 100;
+      const result = applyAdminQuoteUpdate(
+        existing,
+        parsed.data,
+        req.body,
+        store.getPublicSettings()
+      );
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error, message: result.message });
+        return;
+      }
 
-      const nextQuoteKind = parsed.data.quoteKind ?? existing.quoteKind ?? 'initial';
-      const nextParentRef =
-        nextQuoteKind === 'amendment'
-          ? (parsed.data.parentQuoteRef ?? existing.parentQuoteRef)?.trim() || undefined
-          : undefined;
-      const nextValidityDays =
-        parsed.data.validityDays ?? existing.validityDays ?? DEFAULT_QUOTE_VALIDITY_DAYS;
-      const nextValidUntil = computeValidUntilIso(existing.createdAt, nextValidityDays);
-
-      const updated: AdminQuoteRecord = {
-        ...existing,
-        status: parsed.data.status ?? existing.status,
-        internalNotes: parsed.data.internalNotes ?? existing.internalNotes,
-        commercialAdjustmentPercent: adj,
-        quoteKind: nextQuoteKind,
-        ...(nextParentRef ? { parentQuoteRef: nextParentRef } : { parentQuoteRef: undefined }),
-        validityDays: nextValidityDays,
-        validUntil: nextValidUntil,
-        subtotalHt,
-        tva,
-        totalTtc,
-        estimate: {
-          ...existing.estimate,
-          validityDays: nextValidityDays,
-        },
-        updatedAt: new Date().toISOString(),
-      };
-
+      const { updated, commercialAdjustmentPercent: adj } = result;
       store.updateQuote(existing.id, updated);
       store.appendAuditLog({
         actorUid: req.auth?.uid ?? '',

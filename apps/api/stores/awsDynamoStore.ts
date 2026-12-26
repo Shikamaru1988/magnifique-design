@@ -1,3 +1,4 @@
+// INACTIVE — Phase 3 future adapter (selected only when STORAGE_DRIVER=dynamodb via async createDataStore()).
 import crypto from 'node:crypto';
 import type {
   AdminQuoteRecord,
@@ -15,15 +16,15 @@ import type {
   PublicRealization,
   PublicSettings,
   StoredDocumentRecord,
-} from '../../src/shared/types.ts';
+} from '../../../packages/shared/types.ts';
 import { buildDiagnosticProjectFromQuote } from '../services/projectBuilder.ts';
-import type { DataStore, StorageDriver } from '../storeInterface.ts';
+import type { DataStore, StorageDriver } from './storeInterface.ts';
 import {
   createInitialStoreState,
   type NewsletterSubscriber,
   type StoreState,
   type StoredDraft,
-} from '../storeTypes.ts';
+} from './storeTypes.ts';
 import {
   AUDIT_LOG_CACHE_LIMIT,
   buildAuditLogRecord,

@@ -14,7 +14,7 @@ import type {
   PublicRealization,
   PublicSettings,
   StoredDocumentRecord,
-} from '../src/shared/types.ts';
+} from '../../../packages/shared/types.ts';
 import type { NewsletterSubscriber, StoredDraft } from './storeTypes.ts';
 
 export type StorageDriver = 'json' | 'dynamodb';

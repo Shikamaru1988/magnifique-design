@@ -1,197 +1,22 @@
 import 'dotenv/config';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import zlib from 'node:zlib';
-import express, { type NextFunction, type Request, type Response } from 'express';
-import {
-  createAuthGuards,
-  resolveStaffRole,
-  validateProductionAuthConfig,
-  type TokenVerifier,
-  type AuthenticatedRequest,
-} from './server/middleware/auth.ts';
-import { createRateLimiter } from './server/middleware/rateLimit.ts';
-import { registerAdminRoutes } from './server/routes/adminRoutes.ts';
-import { registerDiagnosticRoutes } from './server/routes/diagnosticRoutes.ts';
-import { registerDocumentRoutes, type DocumentAnalyzerFn } from './server/routes/documentRoutes.ts';
-import { registerPublicRoutes } from './server/routes/publicRoutes.ts';
-import { buildRobotsTxt, buildSitemapXml, injectSeoIntoHtml } from './server/seo.ts';
+import type { NextFunction, Request, Response } from 'express';
+import express from 'express';
+import { createApp } from './app.ts';
+import { validateProductionAuthConfig } from './middleware/auth.ts';
+import { injectSeoIntoHtml } from './seo.ts';
 import {
   createAwsS3ClientAdapterFromEnv,
   createLocalObjectStorageAdapter,
   createS3ObjectStorageAdapter,
   resolveDocumentStorageProvider,
-  type ObjectStorageAdapter,
-} from './server/services/objectStorage.ts';
-import { createDataStore, createDataStoreSync, type DataStore } from './server/store.ts';
+} from './services/objectStorage.ts';
+import { createDataStore } from './stores/store.ts';
 
-export function createApp(options?: {
-  store?: DataStore;
-  storePath?: string;
-  uploadBaseDir?: string;
-  objectStorage?: ObjectStorageAdapter;
-  disableRateLimit?: boolean;
-  documentAnalyzer?: DocumentAnalyzerFn;
-  tokenVerifier?: TokenVerifier;
-}) {
-  const app = express();
-  const store = options?.store ?? createDataStoreSync({ storePath: options?.storePath });
-  const guards = createAuthGuards(options?.tokenVerifier);
-
-  app.disable('x-powered-by');
-  app.set('trust proxy', 1);
-  app.use(express.json({ limit: '1mb' }));
-
-  app.use((req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    const correlationId = crypto.randomUUID();
-    req.correlationId = correlationId;
-    res.setHeader('X-Correlation-ID', correlationId);
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    res.setHeader('X-DNS-Prefetch-Control', 'off');
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-    if (process.env.NODE_ENV === 'production') {
-      res.setHeader(
-        'Content-Security-Policy',
-        [
-          "default-src 'self'",
-          "img-src 'self' data: blob: https:",
-          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-          "script-src 'self' https://apis.google.com",
-          "font-src 'self' https://fonts.gstatic.com data:",
-          "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com",
-          "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
-          "frame-ancestors 'none'",
-          "base-uri 'self'",
-          "form-action 'self'",
-        ].join('; ')
-      );
-    }
-    next();
-  });
-
-  // Zero-dependency Brotli/Gzip response compression for text, JS, CSS, SVG & JSON
-  app.use((req: Request, res: Response, next: NextFunction) => {
-    const acceptEncoding = String(req.headers['accept-encoding'] ?? '');
-    const useBrotli = acceptEncoding.includes('br');
-    const useGzip = acceptEncoding.includes('gzip');
-    if ((!useBrotli && !useGzip) || req.method === 'HEAD') {
-      next();
-      return;
-    }
-
-    const origSend = res.send.bind(res);
-    const compressible = (contentType: string) =>
-      /^(text\/|application\/(json|javascript|xml|x-javascript|manifest\+json)|image\/svg\+xml)/i.test(
-        contentType
-      );
-
-    res.send = ((body?: unknown) => {
-      if (res.headersSent || res.getHeader('Content-Encoding')) {
-        return origSend(body);
-      }
-      const contentType = String(res.getHeader('Content-Type') ?? '');
-      const buf = Buffer.isBuffer(body)
-        ? body
-        : typeof body === 'string'
-          ? Buffer.from(body, 'utf-8')
-          : null;
-      if (!buf || buf.length < 1024 || (contentType && !compressible(contentType))) {
-        return origSend(body);
-      }
-      res.setHeader('Vary', 'Accept-Encoding');
-      if (useBrotli) {
-        const compressed = zlib.brotliCompressSync(buf, {
-          params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 },
-        });
-        res.setHeader('Content-Encoding', 'br');
-        res.setHeader('Content-Length', String(compressed.length));
-        return origSend(compressed);
-      }
-      const compressed = zlib.gzipSync(buf, { level: 6 });
-      res.setHeader('Content-Encoding', 'gzip');
-      res.setHeader('Content-Length', String(compressed.length));
-      return origSend(compressed);
-    }) as Response['send'];
-
-    next();
-  });
-
-  const estimateLimiter = options?.disableRateLimit
-    ? (_req: Request, _res: Response, next: NextFunction) => next()
-    : createRateLimiter({ windowMs: 60_000, maxRequests: 60, keyPrefix: 'estimate' });
-
-  const submitLimiter = options?.disableRateLimit
-    ? (_req: Request, _res: Response, next: NextFunction) => next()
-    : createRateLimiter({ windowMs: 60_000, maxRequests: 15, keyPrefix: 'submit' });
-
-  const uploadLimiter = options?.disableRateLimit
-    ? (_req: Request, _res: Response, next: NextFunction) => next()
-    : createRateLimiter({ windowMs: 60_000, maxRequests: 12, keyPrefix: 'upload' });
-
-  const adminPasscodeLimiter = options?.disableRateLimit
-    ? (_req: Request, _res: Response, next: NextFunction) => next()
-    : createRateLimiter({ windowMs: 15 * 60_000, maxRequests: 10, keyPrefix: 'admin-passcode' });
-
-  registerPublicRoutes(app, store, { estimateLimiter, submitLimiter });
-  registerDocumentRoutes(app, store, {
-    uploadLimiter,
-    uploadBaseDir: options?.uploadBaseDir,
-    objectStorage: options?.objectStorage,
-    analyzer: options?.documentAnalyzer,
-    requireAdmin: guards.requireAdmin,
-  });
-  registerAdminRoutes(app, store, guards.requireAdmin, { passcodeLimiter: adminPasscodeLimiter });
-  registerDiagnosticRoutes(app, store, {
-    requireAdmin: guards.requireAdmin,
-    requireVerifiedUser: guards.requireVerifiedUser,
-    verifyBearer: guards.verifyBearer,
-    resolveStaffRole,
-    uploadBaseDir: options?.uploadBaseDir,
-  });
-
-  app.get('/robots.txt', (req: Request, res: Response) => {
-    const baseUrl =
-      process.env.PUBLIC_BASE_URL?.trim() ||
-      process.env.APP_URL?.trim() ||
-      `${req.protocol}://${req.get('host') ?? 'localhost:3000'}`;
-    res.type('text/plain').send(buildRobotsTxt(baseUrl));
-  });
-
-  app.get('/sitemap.xml', (req: Request, res: Response) => {
-    const baseUrl =
-      process.env.PUBLIC_BASE_URL?.trim() ||
-      process.env.APP_URL?.trim() ||
-      `${req.protocol}://${req.get('host') ?? 'localhost:3000'}`;
-    res.type('application/xml').send(buildSitemapXml(baseUrl));
-  });
-
-  app.use('/api', (_req: Request, res: Response) => {
-    res.status(404).json({ error: 'API_ROUTE_NOT_FOUND' });
-  });
-
-  app.use(
-    '/api',
-    (err: Error & { status?: number; type?: string }, req: AuthenticatedRequest, res: Response, _next: NextFunction) => {
-      if (err.type === 'entity.parse.failed' || err instanceof SyntaxError) {
-        res.status(400).json({ error: 'INVALID_JSON', correlationId: req.correlationId });
-        return;
-      }
-      if (err.status && err.status >= 400 && err.status < 500) {
-        res.status(err.status).json({ error: 'BAD_REQUEST', correlationId: req.correlationId });
-        return;
-      }
-      console.error(JSON.stringify({ event: 'api_error', correlationId: req.correlationId, message: err.message }));
-      res.status(500).json({ error: 'INTERNAL_SERVER_ERROR', correlationId: req.correlationId });
-    }
-  );
-
-  return app;
-}
+export { createApp };
 
 async function startServer() {
   const store = await createDataStore();
@@ -279,7 +104,7 @@ export { ErrorOverlay, createHotContext, injectQuery, removeStyle, updateStyle }
         return;
       }
       try {
-        const indexPath = path.resolve(process.cwd(), 'index.html');
+        const indexPath = path.resolve(process.cwd(), 'apps/web/index.html');
         const template = fs.readFileSync(indexPath, 'utf-8');
         const transformed = await vite.transformIndexHtml(req.originalUrl, template);
         const baseUrl =

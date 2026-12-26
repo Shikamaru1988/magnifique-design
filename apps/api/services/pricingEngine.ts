@@ -8,7 +8,7 @@ import type {
   PublicLot,
   SelectedLotInput,
   SupplyMode,
-} from '../src/shared/types.ts';
+} from '../../../packages/shared/types.ts';
 import { LOT_RANGE_SPREAD } from './pricingCatalog.ts';
 
 export const LABOR_ONLY_MULTIPLIER = 0.55;

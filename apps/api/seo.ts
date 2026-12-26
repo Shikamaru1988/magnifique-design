@@ -1,4 +1,4 @@
-import { LOTS_SEED } from '../src/shared/lotsSeed.ts';
+import { LOTS_SEED } from '../../packages/shared/lotsSeed.ts';
 
 export interface RouteSeoMeta {
   title: string;

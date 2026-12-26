@@ -3,10 +3,10 @@ import type {
   AdminQuoteRecord,
   AuditLogRecord,
   DiagnosticProject,
-} from '../../src/shared/types.ts';
-import { computeValidUntilIso, DEFAULT_QUOTE_VALIDITY_DAYS } from '../pricingEngine.ts';
+} from '../../../packages/shared/types.ts';
+import { computeValidUntilIso, DEFAULT_QUOTE_VALIDITY_DAYS } from '../services/pricingEngine.ts';
 import { computeProjectProgress } from '../services/projectBuilder.ts';
-import { createInitialStoreState, type StoreState } from '../storeTypes.ts';
+import { createInitialStoreState, type StoreState } from './storeTypes.ts';
 
 export const AUDIT_LOG_CACHE_LIMIT = 500;
 

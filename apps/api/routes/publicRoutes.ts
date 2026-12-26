@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { Express, Request, RequestHandler, Response } from 'express';
 import {
@@ -8,15 +9,15 @@ import {
   NewsletterRequestSchema,
   QuoteDraftSchema,
   SubmitQuoteRequestSchema,
-} from '../../src/shared/schemas.ts';
-import type { AdminQuoteRecord, SubmittedQuoteReceipt } from '../../src/shared/types.ts';
+} from '../../../packages/shared/schemas.ts';
+import type { AdminQuoteRecord, SubmittedQuoteReceipt } from '../../../packages/shared/types.ts';
 import {
-  computeFullQuote,
   computePublicEstimate,
   computeValidUntilIso,
   DEFAULT_QUOTE_VALIDITY_DAYS,
-} from '../pricingEngine.ts';
-import type { ServerDataStore } from '../store.ts';
+} from '../services/pricingEngine.ts';
+import { createQuoteFromSubmission } from '../services/quoteService.ts';
+import type { ServerDataStore } from '../stores/store.ts';
 
 export function registerPublicRoutes(
   app: Express,
@@ -33,7 +34,9 @@ export function registerPublicRoutes(
     try {
       store.getPublicSettings();
       if (store.driver === 'json') {
-        const dataDir = path.resolve(process.cwd(), '.data');
+        const dataDir = process.env.VERCEL
+          ? path.join(os.tmpdir(), 'magnifique-design-data')
+          : path.resolve(process.cwd(), '.data');
         fs.accessSync(dataDir, fs.constants.R_OK | fs.constants.W_OK);
       }
       res.json({
@@ -159,94 +162,13 @@ export function registerPublicRoutes(
       return;
     }
 
-    const computed = computeFullQuote({
-      project: parsed.data.project,
-      selectedLots: parsed.data.lots,
-      lotsCatalog: store.getPublicLots(),
-      ouvragesCatalog: store.getOuvrages(),
-      path: parsed.data.path,
-    });
-
-    const reference = store.nextQuoteReference();
-    const publicToken = crypto.randomBytes(16).toString('hex');
-    const now = new Date().toISOString();
-    const quoteKind = parsed.data.quoteKind ?? 'initial';
-    const parentQuoteRef =
-      quoteKind === 'amendment' && parsed.data.parentQuoteRef?.trim()
-        ? parsed.data.parentQuoteRef.trim()
-        : undefined;
-    const validityDays = parsed.data.validityDays ?? DEFAULT_QUOTE_VALIDITY_DAYS;
-    const validUntil = computeValidUntilIso(now, validityDays);
-
-    if (quoteKind === 'amendment' && !parentQuoteRef) {
-      res.status(400).json({ error: 'PARENT_QUOTE_REF_REQUIRED' });
+    const created = createQuoteFromSubmission(store, parsed.data);
+    if (!created.ok) {
+      res.status(created.status).json({ error: created.error });
       return;
     }
 
-    const record: AdminQuoteRecord = {
-      id: `qt_${crypto.randomUUID().slice(0, 12)}`,
-      reference,
-      publicToken,
-      path: parsed.data.path,
-      tier: computed.publicResult.tier,
-      status: 'NEW',
-      quoteKind,
-      ...(parentQuoteRef ? { parentQuoteRef } : {}),
-      validityDays,
-      validUntil,
-      clientName: parsed.data.clientName,
-      clientEmail: parsed.data.clientEmail,
-      clientPhone: parsed.data.clientPhone,
-      clientCompany: parsed.data.clientCompany,
-      clientRole: parsed.data.clientRole,
-      project: parsed.data.project,
-      estimate: {
-        ...computed.publicResult,
-        validityDays,
-      },
-      subtotalHt: computed.subtotalHt,
-      tva: computed.tva,
-      totalTtc: computed.totalTtc,
-      internalNotes: '',
-      commercialAdjustmentPercent: 0,
-      internalLines: computed.internalLines.map((line) => ({
-        lineId: line.lineId,
-        lotId: line.lotId,
-        designationFr: line.designationFr,
-        quantity: line.quantity,
-        unit: line.unit,
-        unitPriceHt: line.unitPriceHt,
-        lineHt: line.lineHt,
-        supplyMode: line.supplyMode,
-      })),
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    store.saveQuote(record);
-
-    const receipt: SubmittedQuoteReceipt = {
-      id: record.id,
-      reference: record.reference,
-      publicToken: record.publicToken,
-      path: record.path,
-      tier: record.tier,
-      status: record.status,
-      quoteKind: record.quoteKind,
-      parentQuoteRef: record.parentQuoteRef,
-      validityDays: record.validityDays,
-      validUntil: record.validUntil,
-      clientName: record.clientName,
-      clientEmail: record.clientEmail,
-      clientPhone: record.clientPhone,
-      clientCompany: record.clientCompany,
-      clientRole: record.clientRole,
-      project: record.project,
-      estimate: record.estimate,
-      createdAt: record.createdAt,
-    };
-
-    res.status(201).json({ receipt });
+    res.status(201).json({ receipt: created.receipt });
   });
 
   app.get('/api/v1/quotes/public/:reference', (req: Request, res: Response) => {
@@ -277,6 +199,7 @@ export function registerPublicRoutes(
       clientRole: record.clientRole,
       project: record.project,
       estimate: record.estimate,
+      ...(record.approvedSnapshot ? { approvedSnapshot: record.approvedSnapshot } : {}),
       createdAt: record.createdAt,
     };
 

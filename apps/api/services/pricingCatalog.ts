@@ -1,4 +1,4 @@
-import type { LotSlug, OuvrageRecord } from '../src/shared/types.ts';
+import type { LotSlug, OuvrageRecord } from '../../../packages/shared/types.ts';
 
 /**
  * SERVER-ONLY internal base unit rates & margins (MAD HT).

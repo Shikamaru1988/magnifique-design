@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import type { Express, RequestHandler, Response } from 'express';
 import multer from 'multer';
@@ -7,16 +8,18 @@ import {
   CreateQualityCheckpointSchema,
   UpdateQualityCheckpointSchema,
   UpsertDiagnosticReceptionSchema,
-} from '../../src/shared/schemas.ts';
-import type { StaffRole } from '../../src/shared/types.ts';
+} from '../../../packages/shared/schemas.ts';
+import type { StaffRole } from '../../../packages/shared/types.ts';
 import type { AuthenticatedRequest } from '../middleware/auth.ts';
 import {
+  cleanupTempFiles,
+  createTempUploadStorage,
   MAX_FILE_BYTES,
   persistUploadedFile,
   sanitizeOriginalFileName,
   verifyMagicBytes,
 } from '../services/fileSecurity.ts';
-import type { ServerDataStore } from '../store.ts';
+import type { ServerDataStore } from '../stores/store.ts';
 
 const PHOTO_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 
@@ -38,7 +41,7 @@ export function registerDiagnosticSiteRoutes(
   const { requireAdmin } = options;
 
   const photoUpload = multer({
-    storage: multer.memoryStorage(),
+    storage: createTempUploadStorage(),
     limits: { fileSize: MAX_FILE_BYTES, files: 4 },
   });
 
@@ -89,20 +92,25 @@ export function registerDiagnosticSiteRoutes(
             return;
           }
           const files = (req.files as Express.Multer.File[] | undefined) ?? [];
-          const validated: Array<{ buffer: Buffer; ext: string }> = [];
-          for (const f of files) {
-            const cleanName = sanitizeOriginalFileName(f.originalname);
-            const ext = path.extname(cleanName).toLowerCase();
-            if (!PHOTO_EXTENSIONS.has(ext) || !verifyMagicBytes(ext, f.buffer).valid) {
-              res.status(400).json({ error: 'INVALID_PHOTO_SIGNATURE' });
-              return;
+          try {
+            const validated: Array<{ buffer: Buffer; ext: string }> = [];
+            for (const f of files) {
+              const cleanName = sanitizeOriginalFileName(f.originalname);
+              const ext = path.extname(cleanName).toLowerCase();
+              const buffer = f.path ? fs.readFileSync(f.path) : f.buffer;
+              if (!buffer || !PHOTO_EXTENSIONS.has(ext) || !verifyMagicBytes(ext, buffer).valid) {
+                res.status(400).json({ error: 'INVALID_PHOTO_SIGNATURE' });
+                return;
+              }
+              validated.push({ buffer, ext });
             }
-            validated.push({ buffer: f.buffer, ext });
+            const photoKeys = validated.map(
+              (v) => persistUploadedFile(v.buffer, v.ext, options.uploadBaseDir).storageKey
+            );
+            runWithBody(photoKeys);
+          } finally {
+            cleanupTempFiles(files);
           }
-          const photoKeys = validated.map(
-            (v) => persistUploadedFile(v.buffer, v.ext, options.uploadBaseDir).storageKey
-          );
-          runWithBody(photoKeys);
         });
         return;
       }

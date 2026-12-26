@@ -1,12 +1,12 @@
 import type { DataStore, StorageDriver } from './storeInterface.ts';
 import type { NewsletterSubscriber, StoreState, StoredDraft } from './storeTypes.ts';
-import { AwsDynamoStore } from './stores/awsDynamoStore.ts';
+import { AwsDynamoStore } from './awsDynamoStore.ts';
 import {
   createAwsDynamoClientAdapter,
   readAwsDynamoConfigFromEnv,
   type DynamoClientAdapter,
-} from './stores/dynamoClient.ts';
-import { JsonDataStore } from './stores/jsonStore.ts';
+} from './dynamoClient.ts';
+import { JsonDataStore } from './jsonStore.ts';
 
 export type { DataStore, NewsletterSubscriber, StorageDriver, StoreState, StoredDraft };
 export { AwsDynamoStore, JsonDataStore };
