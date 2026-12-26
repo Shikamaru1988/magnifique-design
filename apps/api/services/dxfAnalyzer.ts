@@ -7,7 +7,7 @@ import DxfParser, {
   type IPolylineEntity,
   type ITextEntity,
 } from 'dxf-parser';
-import type { DxfSummary } from '../../src/shared/types.ts';
+import type { DxfSummary } from '../../../packages/shared/types.ts';
 
 function distance2D(a: IPoint, b: IPoint): number {
   const dx = (b.x ?? 0) - (a.x ?? 0);
