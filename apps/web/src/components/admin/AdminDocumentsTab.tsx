@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import { api } from '../../lib/api.ts';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import type { PublicDocumentRecord } from '../../shared/types.ts';
+import type { PublicDocumentRecord } from '../../../../../packages/shared/types.ts';
 
 interface AdminDocumentsTabProps {
   token: string;

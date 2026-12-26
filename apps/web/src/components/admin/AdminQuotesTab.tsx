@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { api } from '../../lib/api.ts';
-import { syncQuoteToFirestore } from '../../lib/firebase.ts';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
 import { generateQuotePdf } from '../../lib/pdfExport.ts';
 import type {
@@ -10,7 +9,7 @@ import type {
   PublicSettings,
   QuoteKind,
   QuoteStatus,
-} from '../../shared/types.ts';
+} from '../../../../../packages/shared/types.ts';
 
 interface AdminQuotesTabProps {
   token: string;
@@ -76,7 +75,6 @@ export function AdminQuotesTab({
           : {}),
         validityDays,
       });
-      await syncQuoteToFirestore(res.quote, adminUid);
       onUpdated(res.quote);
       setFeedback(t('admin.saved'));
     } catch {

@@ -4,9 +4,9 @@ import { trackEvent } from '../lib/analytics.ts';
 import { api } from '../lib/api.ts';
 import { useAppPreferences } from '../lib/i18nContext.tsx';
 import { useRouter } from '../lib/router.tsx';
-import { toMoroccanE164 } from '../shared/catalogData.ts';
-import { pickLocalized } from '../shared/i18n/index.ts';
-import type { PublicSettings } from '../shared/types.ts';
+import { toMoroccanE164 } from '../../../../packages/shared/catalogData.ts';
+import { pickLocalized } from '../../../../packages/shared/i18n/index.ts';
+import type { PublicSettings } from '../../../../packages/shared/types.ts';
 
 export function ContactPage({ settings }: { settings: PublicSettings }) {
   const { locale, t } = useAppPreferences();

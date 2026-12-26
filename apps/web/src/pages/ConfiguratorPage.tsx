@@ -28,7 +28,7 @@ import type {
   QuotePath,
   SelectedLotInput,
   SubmittedQuoteReceipt,
-} from '../shared/types.ts';
+} from '../../../../packages/shared/types.ts';
 
 interface ConfiguratorPageProps {
   lots: PublicLot[];

@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
-import { createApp } from '../server.ts';
-import { buildRobotsTxt, buildSitemapXml, injectSeoIntoHtml } from '../server/seo.ts';
+import { createApp } from '../apps/api/app.ts';
+import { buildRobotsTxt, buildSitemapXml, injectSeoIntoHtml } from '../apps/api/seo.ts';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magnifique-harden-'));
 const app = createApp({ storePath: path.join(tmpDir, 'store.json'), disableRateLimit: true });
@@ -29,7 +29,7 @@ describe('Phase 4 hardening, SEO & security controls', () => {
   });
 
   it('injects localized OG/JSON-LD and noindex on /portal without exposing legacy ChantierAudit name', () => {
-    const template = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf-8');
+    const template = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/index.html'), 'utf-8');
     const portalHtml = injectSeoIntoHtml(template, '/portal', 'https://magnifique-design.ma');
     expect(portalHtml).toContain('<meta name="robots" content="noindex, nofollow" />');
     expect(portalHtml).toContain('Diagnostic Chantier');

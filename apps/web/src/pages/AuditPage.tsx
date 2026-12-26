@@ -16,7 +16,7 @@ import type {
   DocumentExtractionResult,
   DocumentParseStatus,
   DocumentType,
-} from '../shared/types.ts';
+} from '../../../../packages/shared/types.ts';
 
 interface QueuedFile {
   id: string;

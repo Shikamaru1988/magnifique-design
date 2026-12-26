@@ -1,5 +1,5 @@
 import { ApiError } from './api.ts';
-import type { TranslationKey } from '../shared/i18n/fr.ts';
+import type { TranslationKey } from '../../../../packages/shared/i18n/fr.ts';
 
 export function formatApiAuthError(
   error: unknown,

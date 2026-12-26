@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import type { Express, Request, RequestHandler, Response } from 'express';
 import multer from 'multer';
-import { DocumentTypeEnum } from '../../src/shared/schemas.ts';
+import { DocumentTypeEnum } from '../../../packages/shared/schemas.ts';
 import type {
   DocumentBatchJob,
   DocumentExtractionResult,
@@ -11,13 +12,15 @@ import type {
   PublicLot,
   StaffRole,
   StoredDocumentRecord,
-} from '../../src/shared/types.ts';
+} from '../../../packages/shared/types.ts';
 import { requireAdmin as defaultRequireAdmin, type AuthenticatedRequest } from '../middleware/auth.ts';
 import { analyzeDocumentBatch } from '../services/documentIntelligence.ts';
 import {
   ALLOWED_EXTENSIONS,
   buildSafeAttachmentHeader,
+  cleanupTempFiles,
   computeSha256Hex,
+  createTempUploadStorage,
   inferDocumentType,
   isClientMimeCompatible,
   MAX_BATCH_BYTES,
@@ -27,17 +30,17 @@ import {
   verifyMagicBytes,
 } from '../services/fileSecurity.ts';
 import {
+  runDocumentBatchJob,
+  runDocumentBatchJobAsync as runBatchJobAsync,
+  type DocumentAnalyzerFn,
+} from '../services/documentJobService.ts';
+import {
   createLocalObjectStorageAdapter,
   type ObjectStorageAdapter,
 } from '../services/objectStorage.ts';
-import type { ServerDataStore } from '../store.ts';
+import type { ServerDataStore } from '../stores/store.ts';
 
-export type DocumentAnalyzerFn = (
-  documents: StoredDocumentRecord[],
-  lotsCatalog: PublicLot[],
-  uploadBaseDir?: string,
-  readObjectBuffer?: (storageKey: string) => Promise<Buffer>
-) => Promise<DocumentExtractionResult>;
+export type { DocumentAnalyzerFn };
 
 const DOCUMENT_ADMIN_ROLES: StaffRole[] = ['OWNER', 'ADMIN', 'PM'];
 
@@ -75,56 +78,6 @@ function parseDocTypesField(raw: unknown): DocumentType[] {
   }
 }
 
-function runBatchJobAsync(
-  store: ServerDataStore,
-  batchId: string,
-  analyzer: DocumentAnalyzerFn,
-  objectStorage: ObjectStorageAdapter,
-  uploadBaseDir?: string
-): void {
-  setImmediate(async () => {
-    const docs = store.getDocumentsByBatch(batchId);
-    if (docs.length === 0) return;
-
-    store.updateBatchStatus(batchId, 'PROCESSING');
-    try {
-      const extraction = await analyzer(
-        docs,
-        store.getPublicLots(),
-        uploadBaseDir,
-        (storageKey) => objectStorage.getObjectBuffer(storageKey)
-      );
-      store.updateBatchStatus(batchId, 'DONE', extraction);
-    } catch (error) {
-      const rawMessage = error instanceof Error ? error.message : String(error ?? 'DOCUMENT_PARSE_FAILED');
-      const upper = rawMessage.toUpperCase();
-      const status =
-        error && typeof error === 'object' && 'status' in error
-          ? Number((error as { status?: unknown }).status)
-          : 0;
-      const safeError = upper.includes('GEMINI_API_KEY_MISSING')
-        ? 'GEMINI_API_KEY_MISSING'
-        : upper.includes('API_KEY_INVALID') || upper.includes('PERMISSION_DENIED') || status === 400 || status === 403
-          ? 'GEMINI_API_KEY_INVALID'
-          : upper.includes('429') || upper.includes('RESOURCE_EXHAUSTED') || status === 429
-            ? 'GEMINI_QUOTA_EXCEEDED'
-            : upper.includes('503') || upper.includes('UNAVAILABLE') || upper.includes('HIGH DEMAND') || status === 503
-              ? 'GEMINI_SERVICE_UNAVAILABLE'
-              : 'DOCUMENT_PARSE_FAILED';
-      console.error(
-        JSON.stringify({
-          event: 'doc_parse_failed',
-          batchId,
-          error: safeError,
-          status: status || undefined,
-          detail: rawMessage.slice(0, 180),
-        })
-      );
-      store.updateBatchStatus(batchId, 'FAILED', undefined, safeError);
-    }
-  });
-}
-
 export function registerDocumentRoutes(
   app: Express,
   store: ServerDataStore,
@@ -142,7 +95,7 @@ export function registerDocumentRoutes(
     options.objectStorage ?? createLocalObjectStorageAdapter(options.uploadBaseDir);
 
   const upload = multer({
-    storage: multer.memoryStorage(),
+    storage: createTempUploadStorage(),
     limits: {
       fileSize: MAX_FILE_BYTES,
       files: MAX_BATCH_FILES,
@@ -167,71 +120,73 @@ export function registerDocumentRoutes(
         }
 
         const files = (req.files as Express.Multer.File[] | undefined) ?? [];
-        if (files.length === 0) {
-          res.status(400).json({ error: 'NO_FILES_UPLOADED' });
-          return;
-        }
-
-        const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
-        if (totalBytes > MAX_BATCH_BYTES) {
-          res.status(413).json({ error: 'BATCH_TOO_LARGE', maxBatchBytes: MAX_BATCH_BYTES });
-          return;
-        }
-
-        const explicitTypes = parseDocTypesField(req.body?.docTypes);
-        const batchId = `bat_${crypto.randomUUID().slice(0, 12)}`;
-        const jobId = `job_${crypto.randomUUID().slice(0, 12)}`;
-        const accessToken = crypto.randomBytes(18).toString('hex');
-        const now = new Date().toISOString();
-
-        const validatedFiles: Array<{
-          buffer: Buffer;
-          size: number;
-          cleanName: string;
-          ext: string;
-          normalizedMime: string;
-          sha256: string;
-          docType: DocumentType;
-        }> = [];
-
-        for (let idx = 0; idx < files.length; idx += 1) {
-          const file = files[idx];
-          if (!file.buffer || file.size === 0 || file.buffer.length === 0) {
-            res.status(400).json({ error: 'EMPTY_FILE_NOT_ALLOWED' });
-            return;
-          }
-
-          const cleanName = sanitizeOriginalFileName(file.originalname);
-          const ext = path.extname(cleanName).toLowerCase();
-
-          if (!ALLOWED_EXTENSIONS.has(ext)) {
-            res.status(400).json({ error: 'UNSUPPORTED_FILE_EXTENSION', fileName: cleanName });
-            return;
-          }
-
-          if (!isClientMimeCompatible(ext, file.mimetype)) {
-            res.status(400).json({ error: 'MIME_TYPE_MISMATCH', fileName: cleanName });
-            return;
-          }
-
-          const magic = verifyMagicBytes(ext, file.buffer);
-          if (!magic.valid) {
-            res.status(400).json({ error: 'INVALID_FILE_SIGNATURE', fileName: cleanName });
-            return;
-          }
-
-          validatedFiles.push({
-            buffer: file.buffer,
-            size: file.size,
-            cleanName,
-            ext,
-            normalizedMime: magic.normalizedMime,
-            sha256: computeSha256Hex(file.buffer),
-            docType: inferDocumentType(cleanName, explicitTypes[idx]),
-          });
-        }
-
+        let batchId = '';
         try {
+          if (files.length === 0) {
+            res.status(400).json({ error: 'NO_FILES_UPLOADED' });
+            return;
+          }
+
+          const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
+          if (totalBytes > MAX_BATCH_BYTES) {
+            res.status(413).json({ error: 'BATCH_TOO_LARGE', maxBatchBytes: MAX_BATCH_BYTES });
+            return;
+          }
+
+          const explicitTypes = parseDocTypesField(req.body?.docTypes);
+          batchId = `bat_${crypto.randomUUID().slice(0, 12)}`;
+          const jobId = `job_${crypto.randomUUID().slice(0, 12)}`;
+          const accessToken = crypto.randomBytes(18).toString('hex');
+          const now = new Date().toISOString();
+
+          const validatedFiles: Array<{
+            buffer: Buffer;
+            size: number;
+            cleanName: string;
+            ext: string;
+            normalizedMime: string;
+            sha256: string;
+            docType: DocumentType;
+          }> = [];
+
+          for (let idx = 0; idx < files.length; idx += 1) {
+            const file = files[idx];
+            const buffer = file.path ? fs.readFileSync(file.path) : file.buffer;
+            if (!buffer || file.size === 0 || buffer.length === 0) {
+              res.status(400).json({ error: 'EMPTY_FILE_NOT_ALLOWED' });
+              return;
+            }
+
+            const cleanName = sanitizeOriginalFileName(file.originalname);
+            const ext = path.extname(cleanName).toLowerCase();
+
+            if (!ALLOWED_EXTENSIONS.has(ext)) {
+              res.status(400).json({ error: 'UNSUPPORTED_FILE_EXTENSION', fileName: cleanName });
+              return;
+            }
+
+            if (!isClientMimeCompatible(ext, file.mimetype)) {
+              res.status(400).json({ error: 'MIME_TYPE_MISMATCH', fileName: cleanName });
+              return;
+            }
+
+            const magic = verifyMagicBytes(ext, buffer);
+            if (!magic.valid) {
+              res.status(400).json({ error: 'INVALID_FILE_SIGNATURE', fileName: cleanName });
+              return;
+            }
+
+            validatedFiles.push({
+              buffer,
+              size: file.size,
+              cleanName,
+              ext,
+              normalizedMime: magic.normalizedMime,
+              sha256: computeSha256Hex(buffer),
+              docType: inferDocumentType(cleanName, explicitTypes[idx]),
+            });
+          }
+
           const storedDocs: StoredDocumentRecord[] = [];
           for (const vf of validatedFiles) {
             const { storageKey, deduplicated } = await objectStorage.putDeduplicated({
@@ -270,6 +225,24 @@ export function registerDocumentRoutes(
           };
 
           store.saveDocumentBatch(storedDocs, job);
+          if (process.env.VERCEL) {
+            // Vercel Serverless freezes/terminates after response; run batch inline instead of setImmediate.
+            await runDocumentBatchJob(store, batchId, analyzer, objectStorage, options.uploadBaseDir);
+            const completedJob = store.getBatchJob(batchId);
+            const updatedDocs = store.getDocumentsByBatch(batchId).map(toPublicDocument);
+            res.setHeader('Cache-Control', 'private, no-store');
+            res.status(200).json({
+              batchId,
+              jobId,
+              accessToken,
+              status: completedJob?.status ?? 'DONE',
+              documents: updatedDocs,
+              extraction: completedJob?.extraction,
+              error: completedJob?.error,
+            });
+            return;
+          }
+
           runBatchJobAsync(store, batchId, analyzer, objectStorage, options.uploadBaseDir);
 
           res.setHeader('Cache-Control', 'private, no-store');
@@ -289,7 +262,11 @@ export function registerDocumentRoutes(
               message: error instanceof Error ? error.message : String(error),
             })
           );
-          res.status(500).json({ error: 'DOCUMENT_STORAGE_ERROR' });
+          if (!res.headersSent) {
+            res.status(500).json({ error: 'DOCUMENT_STORAGE_ERROR' });
+          }
+        } finally {
+          cleanupTempFiles(files);
         }
       });
     }
@@ -345,7 +322,7 @@ export function registerDocumentRoutes(
   app.post(
     '/api/v1/admin/documents/:id/parse',
     requireAdmin(DOCUMENT_ADMIN_ROLES),
-    (req: AuthenticatedRequest, res: Response) => {
+    async (req: AuthenticatedRequest, res: Response) => {
       const doc = store.getDocumentById(String(req.params.id));
       if (!doc) {
         res.status(404).json({ error: 'DOCUMENT_NOT_FOUND' });
@@ -353,7 +330,6 @@ export function registerDocumentRoutes(
       }
 
       store.updateBatchStatus(doc.batchId, 'PENDING');
-      runBatchJobAsync(store, doc.batchId, analyzer, objectStorage, options.uploadBaseDir);
       store.appendAuditLog({
         actorUid: req.auth?.uid ?? '',
         actorEmail: req.auth?.email ?? '',
@@ -363,6 +339,19 @@ export function registerDocumentRoutes(
         summary: `Ré-analyse IA déclenchée pour ${doc.fileName}`,
       });
 
+      if (process.env.VERCEL) {
+        await runDocumentBatchJob(store, doc.batchId, analyzer, objectStorage, options.uploadBaseDir);
+        const completedJob = store.getBatchJob(doc.batchId);
+        res.status(200).json({
+          batchId: doc.batchId,
+          status: completedJob?.status ?? 'DONE',
+          extraction: completedJob?.extraction,
+          error: completedJob?.error,
+        });
+        return;
+      }
+
+      runBatchJobAsync(store, doc.batchId, analyzer, objectStorage, options.uploadBaseDir);
       res.status(202).json({ batchId: doc.batchId, status: 'PENDING' });
     }
   );

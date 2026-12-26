@@ -156,6 +156,7 @@ export const fr = {
   'cfg.step4': '4. Coordonnées & PDF',
   'cfg.estimateBadge': 'ESTIMATIF',
   'cfg.estimateTitle': 'Estimation instantanée',
+  'cfg.preAuditNote': 'Estimation pré-audit avant métré / CPS — TVA 20 % affichée à titre indicatif.',
   'cfg.estimateCalculating': 'Calcul serveur en cours…',
   'cfg.estimateEmpty': 'Sélectionnez au moins un lot et renseignez ses quantités pour afficher la fourchette HT / TTC.',
   'cfg.subtotalHt': 'Sous-total HT estimé',

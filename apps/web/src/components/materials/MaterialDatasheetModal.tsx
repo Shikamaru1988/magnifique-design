@@ -3,8 +3,8 @@ import { ExternalLink, Flame, Printer, ShieldCheck, X } from 'lucide-react';
 import { BrandLogo } from '../BrandLogo.tsx';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
 import { AppLink } from '../../lib/router.tsx';
-import { pickLocalized } from '../../shared/i18n/index.ts';
-import type { MaterialReference, PublicSettings } from '../../shared/types.ts';
+import { pickLocalized } from '../../../../../packages/shared/i18n/index.ts';
+import type { MaterialReference, PublicSettings } from '../../../../../packages/shared/types.ts';
 import { ThicknessSectionPreview } from './ThicknessSectionPreview.tsx';
 
 interface MaterialDatasheetModalProps {

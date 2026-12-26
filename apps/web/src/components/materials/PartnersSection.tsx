@@ -1,7 +1,7 @@
 import { ArrowUpRight, Building2 } from 'lucide-react';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import { pickLocalized } from '../../shared/i18n/index.ts';
-import type { MaterialReference, PartnerSupplier } from '../../shared/types.ts';
+import { pickLocalized } from '../../../../../packages/shared/i18n/index.ts';
+import type { MaterialReference, PartnerSupplier } from '../../../../../packages/shared/types.ts';
 
 interface PartnersSectionProps {
   partners: PartnerSupplier[];

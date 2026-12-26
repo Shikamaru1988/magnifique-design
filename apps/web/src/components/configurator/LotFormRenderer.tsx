@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import { pickLocalized } from '../../shared/i18n/index.ts';
-import type { ExtractedLotItem, PublicLot } from '../../shared/types.ts';
+import { pickLocalized } from '../../../../../packages/shared/i18n/index.ts';
+import type { ExtractedLotItem, PublicLot } from '../../../../../packages/shared/types.ts';
 
 interface LotFormRendererProps {
   lot: PublicLot;

@@ -1,7 +1,7 @@
 import { Columns3, FileText, X } from 'lucide-react';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import { pickLocalized } from '../../shared/i18n/index.ts';
-import type { MaterialCategory, MaterialReference } from '../../shared/types.ts';
+import { pickLocalized } from '../../../../../packages/shared/i18n/index.ts';
+import type { MaterialCategory, MaterialReference } from '../../../../../packages/shared/types.ts';
 
 interface ComparatorProfile {
   usageFr: string;

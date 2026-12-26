@@ -3,8 +3,8 @@ import { LotIcon } from '../components/LotIcon.tsx';
 import { LotImage } from '../components/LotImage.tsx';
 import { useAppPreferences } from '../lib/i18nContext.tsx';
 import { AppLink } from '../lib/router.tsx';
-import { pickLocalized } from '../shared/i18n/index.ts';
-import type { PublicLot } from '../shared/types.ts';
+import { pickLocalized } from '../../../../packages/shared/i18n/index.ts';
+import type { PublicLot } from '../../../../packages/shared/types.ts';
 
 export function ExpertisesPage({ lots }: { lots: PublicLot[] }) {
   const { locale, t } = useAppPreferences();
@@ -24,6 +24,7 @@ export function ExpertisesPage({ lots }: { lots: PublicLot[] }) {
             {t('expertises.title')}
           </h1>
           <p className="text-sm sm:text-base text-[var(--md-muted)]">{t('expertises.subtitle')}</p>
+          <p className="text-xs text-[var(--md-warning)]">{t('cfg.preAuditNote')}</p>
         </div>
 
         <div

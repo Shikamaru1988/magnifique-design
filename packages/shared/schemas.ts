@@ -132,6 +132,14 @@ export const AdminUpdateQuoteSchema = z
   })
   .strict();
 
+export const AdminQuoteAmendmentTransitionSchema = z
+  .object({
+    quoteKind: z.literal('amendment'),
+    parentQuoteRef: z.string().trim().min(1).max(40),
+    internalNotes: z.string().max(2000).optional(),
+  })
+  .strict();
+
 export const AdminUpdateLotSchema = z
   .object({
     nameFr: z.string().min(2).max(120).optional(),
@@ -250,6 +258,7 @@ export const AdminSettingsUpdateSchema = z
     rc: z.string().trim().max(40).optional(),
     taxId: z.string().trim().max(40).optional(),
     patente: z.string().trim().max(40).optional(),
+    decennale: z.string().trim().max(60).optional(),
     logoUrl: safeAssetOrWebUrl.optional(),
     ogImageUrl: safeAssetOrWebUrl.optional(),
     addressFr: z.string().trim().max(240).optional(),

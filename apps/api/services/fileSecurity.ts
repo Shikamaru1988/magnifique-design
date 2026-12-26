@@ -1,16 +1,49 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import type { DocumentType } from '../../src/shared/types.ts';
+import multer from 'multer';
+import type { DocumentType } from '../../../packages/shared/types.ts';
 
-const DEFAULT_MAX_FILE_BYTES = 25 * 1024 * 1024; // 25 MB (safe EC2 memory ceiling)
-const envMaxBytes = Number(process.env.MAX_UPLOAD_FILE_BYTES ?? DEFAULT_MAX_FILE_BYTES);
+export const TEMP_UPLOAD_DIR = path.join(os.tmpdir(), 'magnifique-design-uploads');
 
-export const MAX_FILE_BYTES =
-  Number.isFinite(envMaxBytes) && envMaxBytes >= 1024 * 1024 && envMaxBytes <= 50 * 1024 * 1024
-    ? Math.floor(envMaxBytes)
-    : DEFAULT_MAX_FILE_BYTES;
-export const MAX_BATCH_BYTES = Math.min(100 * 1024 * 1024, MAX_FILE_BYTES * 4);
+export function createTempUploadStorage(): multer.StorageEngine {
+  return multer.diskStorage({
+    destination(_req, _file, cb) {
+      try {
+        fs.mkdirSync(TEMP_UPLOAD_DIR, { recursive: true, mode: 0o700 });
+        cb(null, TEMP_UPLOAD_DIR);
+      } catch (err) {
+        cb(err instanceof Error ? err : new Error(String(err)), TEMP_UPLOAD_DIR);
+      }
+    },
+    filename(_req, _file, cb) {
+      cb(null, `${process.pid}-${crypto.randomUUID()}.tmp`);
+    },
+  });
+}
+
+export function cleanupTempFiles(files: Array<{ path?: string }>): void {
+  for (const file of files) {
+    if (!file.path) continue;
+    try {
+      if (fs.existsSync(file.path)) {
+        fs.unlinkSync(file.path);
+      }
+    } catch {
+      // Best-effort cleanup of temp upload file.
+    }
+  }
+}
+
+import {
+  getMaxUploadBatchBytes,
+  getMaxUploadFileBytes,
+} from '../config.ts';
+
+export { getMaxUploadBatchBytes, getMaxUploadFileBytes };
+export const MAX_FILE_BYTES = getMaxUploadFileBytes();
+export const MAX_BATCH_BYTES = getMaxUploadBatchBytes();
 export const MAX_BATCH_FILES = 10;
 
 /**
@@ -65,7 +98,11 @@ export function isClientMimeCompatible(ext: string, clientMime: string | undefin
 }
 
 export function resolveUploadBaseDir(customBaseDir?: string): string {
-  return path.resolve(customBaseDir ?? path.join(process.cwd(), '.data', 'uploads'));
+  if (customBaseDir) return path.resolve(customBaseDir);
+  if (process.env.VERCEL) {
+    return path.join(os.tmpdir(), 'magnifique-design-data', 'uploads');
+  }
+  return path.resolve(path.join(process.cwd(), '.data', 'uploads'));
 }
 
 export function sanitizeOriginalFileName(rawName: string): string {

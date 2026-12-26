@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import type { ClientRole, QuoteKind } from '../../shared/types.ts';
+import type { ClientRole, QuoteKind } from '../../../../../packages/shared/types.ts';
 
 interface ClientContactStepProps {
   clientName: string;

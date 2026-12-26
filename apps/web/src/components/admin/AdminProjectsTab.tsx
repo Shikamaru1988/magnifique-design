@@ -17,7 +17,7 @@ import type {
   SiteReserveItem,
   SiteTrackingStepRecord,
   SiteTrackingStepStatus,
-} from '../../shared/types.ts';
+} from '../../../../../packages/shared/types.ts';
 import { AdminReceptionSection } from './AdminReceptionSection.tsx';
 
 const TRACKING_STEP_LABELS = [

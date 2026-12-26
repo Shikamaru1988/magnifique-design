@@ -16,7 +16,7 @@ import {
 } from '../lib/firebase.ts';
 import { useAppPreferences } from '../lib/i18nContext.tsx';
 import { AppLink, useRouter } from '../lib/router.tsx';
-import type { DiagnosticProject, MaterialReference, PublicSettings } from '../shared/types.ts';
+import type { DiagnosticProject, MaterialReference, PublicSettings } from '../../../../packages/shared/types.ts';
 
 interface PortalPageProps {
   settings: PublicSettings;

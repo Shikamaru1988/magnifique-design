@@ -29,6 +29,7 @@ export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
   rc: 'RC Oujda 38412',
   taxId: '',
   patente: '',
+  decennale: '',
   logoUrl: '',
   ogImageUrl: '/brand/og-card.svg',
   addressFr: '',

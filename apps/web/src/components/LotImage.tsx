@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LotIcon } from './LotIcon.tsx';
-import type { LotSlug } from '../shared/types.ts';
+import type { LotSlug } from '../../../../packages/shared/types.ts';
 
 interface LotImageProps {
   slug: LotSlug;

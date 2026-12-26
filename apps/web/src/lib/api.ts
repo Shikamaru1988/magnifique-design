@@ -29,7 +29,7 @@ import type {
   SiteTrackingStepRecord,
   StaffRole,
   SubmittedQuoteReceipt,
-} from '../shared/types.ts';
+} from '../../../../packages/shared/types.ts';
 
 export class ApiError extends Error {
   readonly status: number;

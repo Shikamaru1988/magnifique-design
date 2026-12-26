@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Layers } from 'lucide-react';
-import { getMaterialImage } from '../../shared/materialVisuals.ts';
-import type { MaterialCategory } from '../../shared/types.ts';
+import { getMaterialImage } from '../../../../../packages/shared/materialVisuals.ts';
+import type { MaterialCategory } from '../../../../../packages/shared/types.ts';
 
 interface MaterialImageProps {
   category: MaterialCategory;

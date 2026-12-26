@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { formatCurrency, formatDate, formatNumber, translate, type TranslationKey } from '../shared/i18n/index.ts';
-import type { Currency, Locale } from '../shared/types.ts';
+import { formatCurrency, formatDate, formatNumber, translate, type TranslationKey } from '../../../../packages/shared/i18n/index.ts';
+import type { Currency, Locale } from '../../../../packages/shared/types.ts';
 
 interface AppPreferencesContextValue {
   locale: Locale;

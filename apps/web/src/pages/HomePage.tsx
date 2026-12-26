@@ -5,8 +5,8 @@ import { LotIcon } from '../components/LotIcon.tsx';
 import { LotImage } from '../components/LotImage.tsx';
 import { useAppPreferences } from '../lib/i18nContext.tsx';
 import { AppLink } from '../lib/router.tsx';
-import { pickLocalized } from '../shared/i18n/index.ts';
-import type { PublicLot, PublicRealization, PublicSettings } from '../shared/types.ts';
+import { pickLocalized } from '../../../../packages/shared/i18n/index.ts';
+import type { PublicLot, PublicRealization, PublicSettings } from '../../../../packages/shared/types.ts';
 
 interface HomePageProps {
   lots: PublicLot[];

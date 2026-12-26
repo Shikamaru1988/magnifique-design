@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api.ts';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import type { LotSlug, MaterialCategory, MaterialReference } from '../../shared/types.ts';
+import type { LotSlug, MaterialCategory, MaterialReference } from '../../../../../packages/shared/types.ts';
 
 interface AdminMaterialsTabProps {
   token: string;

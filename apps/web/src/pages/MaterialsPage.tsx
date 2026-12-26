@@ -11,13 +11,13 @@ const MaterialDatasheetModal = lazy(() =>
   }))
 );
 import { AppLink, useRouter } from '../lib/router.tsx';
-import { pickLocalized } from '../shared/i18n/index.ts';
+import { pickLocalized } from '../../../../packages/shared/i18n/index.ts';
 import type {
   MaterialCategory,
   MaterialReference,
   PartnerSupplier,
   PublicSettings,
-} from '../shared/types.ts';
+} from '../../../../packages/shared/types.ts';
 
 interface MaterialsPageProps {
   materials: MaterialReference[];

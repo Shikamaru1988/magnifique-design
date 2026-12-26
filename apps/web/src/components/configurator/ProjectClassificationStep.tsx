@@ -1,5 +1,5 @@
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import type { ProjectClassificationInput } from '../../shared/types.ts';
+import type { ProjectClassificationInput } from '../../../../../packages/shared/types.ts';
 
 interface ProjectClassificationStepProps {
   project: ProjectClassificationInput;

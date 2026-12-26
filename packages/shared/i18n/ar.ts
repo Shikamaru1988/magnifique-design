@@ -158,6 +158,7 @@ export const ar: Record<TranslationKey, string> = {
   'cfg.step4': '4. البيانات وPDF',
   'cfg.estimateBadge': 'تقديري',
   'cfg.estimateTitle': 'التقدير الفوري',
+  'cfg.preAuditNote': 'تقدير ما قبل التدقيق قبل القياس الميداني / CPS — الضريبة 20 % موضحة استرشادياً.',
   'cfg.estimateCalculating': 'جاري الحساب على الخادم…',
   'cfg.estimateEmpty': 'اختر حصة واحدة على الأقل وأدخل الكميات لعرض النطاق التقديري.',
   'cfg.subtotalHt': 'المجموع قبل الضريبة',

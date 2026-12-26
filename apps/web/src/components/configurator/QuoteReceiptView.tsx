@@ -2,8 +2,8 @@ import { Download, Printer } from 'lucide-react';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
 import { generateQuotePdf } from '../../lib/pdfExport.ts';
 import { AppLink } from '../../lib/router.tsx';
-import { pickLocalized } from '../../shared/i18n/index.ts';
-import type { PublicSettings, SubmittedQuoteReceipt } from '../../shared/types.ts';
+import { pickLocalized } from '../../../../../packages/shared/i18n/index.ts';
+import type { PublicSettings, SubmittedQuoteReceipt } from '../../../../../packages/shared/types.ts';
 
 interface QuoteReceiptViewProps {
   receipt: SubmittedQuoteReceipt;

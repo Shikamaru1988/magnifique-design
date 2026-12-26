@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LOTS_SEED } from '../src/shared/lotsSeed.ts';
-import { AdminUpdateLotSchema } from '../src/shared/schemas.ts';
+import { LOTS_SEED } from '../packages/shared/lotsSeed.ts';
+import { AdminUpdateLotSchema } from '../packages/shared/schemas.ts';
 
-const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
+const PUBLIC_DIR = path.resolve(process.cwd(), 'apps/web/public');
 
 describe('Lot visual assets & CMS imageUrl overrides', () => {
   it('assigns a unique local WebP imageUrl to every canonical lot and verifies both 1200w and 640w files exist', () => {

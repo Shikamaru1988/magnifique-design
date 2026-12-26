@@ -1,6 +1,6 @@
 import { useAppPreferences } from '../lib/i18nContext.tsx';
 import { AppLink } from '../lib/router.tsx';
-import { pickLocalized } from '../shared/i18n/index.ts';
+import { pickLocalized } from '../../../../packages/shared/i18n/index.ts';
 
 export function SolutionsPage() {
   const { locale, t } = useAppPreferences();

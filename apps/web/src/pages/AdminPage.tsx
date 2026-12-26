@@ -31,7 +31,7 @@ import type {
   PublicRealization,
   PublicSettings,
   StaffRole,
-} from '../shared/types.ts';
+} from '../../../../packages/shared/types.ts';
 
 interface AdminPageProps {
   settings: PublicSettings;

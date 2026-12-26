@@ -11,7 +11,7 @@ import {
   Sparkles,
   Wrench,
 } from 'lucide-react';
-import type { LotSlug } from '../shared/types.ts';
+import type { LotSlug } from '../../../../packages/shared/types.ts';
 
 export function LotIcon({ slug, className = 'w-5 h-5' }: { slug: LotSlug; className?: string }) {
   switch (slug) {

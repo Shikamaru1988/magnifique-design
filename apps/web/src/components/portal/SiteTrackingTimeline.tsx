@@ -1,13 +1,13 @@
 import { AlertTriangle, CheckCircle2, Clock, FileText, Loader2 } from 'lucide-react';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
 import { AppLink } from '../../lib/router.tsx';
-import { pickLocalized } from '../../shared/i18n/index.ts';
-import { MATERIALS_SEED } from '../../shared/materialsSeed.ts';
+import { pickLocalized } from '../../../../../packages/shared/i18n/index.ts';
+import { MATERIALS_SEED } from '../../../../../packages/shared/materialsSeed.ts';
 import type {
   DiagnosticProject,
   MaterialReference,
   MaterialVisaStatus,
-} from '../../shared/types.ts';
+} from '../../../../../packages/shared/types.ts';
 
 type StepState = 'PENDING' | 'IN_PROGRESS' | 'VALIDATED';
 

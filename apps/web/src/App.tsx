@@ -16,15 +16,15 @@ import { HomePage } from './pages/HomePage.tsx';
 import {
   DEFAULT_PUBLIC_SETTINGS,
   REALIZATIONS_SEED,
-} from './shared/catalogData.ts';
-import { LOTS_SEED } from './shared/lotsSeed.ts';
+} from '../../../packages/shared/catalogData.ts';
+import { LOTS_SEED } from '../../../packages/shared/lotsSeed.ts';
 import type {
   MaterialReference,
   PartnerSupplier,
   PublicLot,
   PublicRealization,
   PublicSettings,
-} from './shared/types.ts';
+} from '../../../packages/shared/types.ts';
 
 const ExpertisesPage = lazy(() =>
   import('./pages/ExpertisesPage.tsx').then((m) => ({ default: m.ExpertisesPage }))
@@ -141,14 +141,14 @@ function AppShell() {
       if (matRes.materials.length > 0) setMaterials(matRes.materials);
       if (prtRes.partners.length > 0) setPartners(prtRes.partners);
       if (matRes.materials.length === 0 || prtRes.partners.length === 0) {
-        const seed = await import('./shared/materialsSeed.ts');
+        const seed = await import('../../../packages/shared/materialsSeed.ts');
         if (matRes.materials.length === 0) setMaterials(seed.MATERIALS_SEED);
         if (prtRes.partners.length === 0) setPartners(seed.PARTNERS_SEED);
       }
       setMaterialsLoaded(true);
     } catch {
       try {
-        const seed = await import('./shared/materialsSeed.ts');
+        const seed = await import('../../../packages/shared/materialsSeed.ts');
         setMaterials((prev) => (prev.length > 0 ? prev : seed.MATERIALS_SEED));
         setPartners((prev) => (prev.length > 0 ? prev : seed.PARTNERS_SEED));
       } catch {

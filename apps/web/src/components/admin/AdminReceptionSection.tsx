@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../../lib/api.ts';
-import type { DiagnosticProject, LotSlug, ReserveStatus } from '../../shared/types.ts';
+import type { DiagnosticProject, LotSlug, ReserveStatus } from '../../../../../packages/shared/types.ts';
 
 interface AdminReceptionSectionProps {
   token: string;

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api.ts';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import type { MaterialReference, PartnerSupplier } from '../../shared/types.ts';
+import type { MaterialReference, PartnerSupplier } from '../../../../../packages/shared/types.ts';
 
 interface AdminPartnersTabProps {
   token: string;

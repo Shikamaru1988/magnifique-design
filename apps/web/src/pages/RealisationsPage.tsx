@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { BeforeAfterSlider } from '../components/BeforeAfterSlider.tsx';
 import { useAppPreferences } from '../lib/i18nContext.tsx';
-import { pickLocalized } from '../shared/i18n/index.ts';
-import type { PublicRealization } from '../shared/types.ts';
+import { pickLocalized } from '../../../../packages/shared/i18n/index.ts';
+import type { PublicRealization } from '../../../../packages/shared/types.ts';
 
 export function RealisationsPage({ realizations }: { realizations: PublicRealization[] }) {
   const { locale, fmtNum, t } = useAppPreferences();

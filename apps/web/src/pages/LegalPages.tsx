@@ -1,6 +1,6 @@
 import { useAppPreferences } from '../lib/i18nContext.tsx';
-import { pickLocalized } from '../shared/i18n/index.ts';
-import type { PublicSettings } from '../shared/types.ts';
+import { pickLocalized } from '../../../../packages/shared/i18n/index.ts';
+import type { PublicSettings } from '../../../../packages/shared/types.ts';
 
 export function LegalPage({ settings }: { settings: PublicSettings }) {
   const { locale, t } = useAppPreferences();

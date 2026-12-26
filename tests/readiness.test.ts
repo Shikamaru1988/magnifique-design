@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createApp } from '../server.ts';
-import type { ServerDataStore } from '../server/store.ts';
+import { createApp } from '../apps/api/app.ts';
+import type { ServerDataStore } from '../apps/api/stores/store.ts';
 
 describe('Health and Readiness endpoints', () => {
   const origCwd = process.cwd();

@@ -4,7 +4,7 @@ import {
   ContactRequestSchema,
   EstimateRequestSchema,
   SubmitQuoteRequestSchema,
-} from '../src/shared/schemas.ts';
+} from '../packages/shared/schemas.ts';
 
 describe('Zod validation schemas (.strict())', () => {
   it('rejects unknown extra fields on EstimateRequestSchema', () => {

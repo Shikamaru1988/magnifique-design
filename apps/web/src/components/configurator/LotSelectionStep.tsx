@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import { pickLocalized } from '../../shared/i18n/index.ts';
-import type { LotSlug, PublicLot } from '../../shared/types.ts';
+import { pickLocalized } from '../../../../../packages/shared/i18n/index.ts';
+import type { LotSlug, PublicLot } from '../../../../../packages/shared/types.ts';
 import { LotIcon } from '../LotIcon.tsx';
 import { LotImage } from '../LotImage.tsx';
 

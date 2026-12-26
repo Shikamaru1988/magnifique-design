@@ -131,6 +131,7 @@ export interface PublicSettings {
   rc: string;
   taxId?: string;
   patente?: string;
+  decennale?: string;
   logoUrl?: string;
   ogImageUrl?: string;
   addressFr?: string;
@@ -224,6 +225,25 @@ export interface PublicEstimateResult {
   }>;
 }
 
+export interface ApprovedQuoteSnapshot {
+  approvedAt: string;
+  subtotalHt: number;
+  tva: number;
+  totalTtc: number;
+  tvaRatePercent: number;
+  legalMentions: {
+    brandTitle: string;
+    founderName?: string;
+    ice?: string;
+    rc?: string;
+    taxId?: string;
+    patente?: string;
+    decennale?: string;
+    pdfFooterFr?: string;
+  };
+  integrityHash: string;
+}
+
 export interface SubmittedQuoteReceipt {
   id: string;
   reference: string;
@@ -242,6 +262,7 @@ export interface SubmittedQuoteReceipt {
   clientRole: ClientRole;
   project: ProjectClassificationInput;
   estimate: PublicEstimateResult;
+  approvedSnapshot?: ApprovedQuoteSnapshot;
   createdAt: string;
 }
 

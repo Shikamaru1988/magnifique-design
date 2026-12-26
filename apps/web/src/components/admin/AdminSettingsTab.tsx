@@ -1,9 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api.ts';
-import { syncSettingsToFirestore } from '../../lib/firebase.ts';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import type { AuditLogRecord, FaqItem, PublicSettings } from '../../shared/types.ts';
+import type { AuditLogRecord, FaqItem, PublicSettings } from '../../../../../packages/shared/types.ts';
 
 interface AdminSettingsTabProps {
   token: string;
@@ -98,6 +97,7 @@ export function AdminSettingsTab({
         rc: (form.rc ?? '').trim(),
         taxId: (form.taxId ?? '').trim(),
         patente: (form.patente ?? '').trim(),
+        decennale: (form.decennale ?? '').trim(),
         logoUrl: (form.logoUrl ?? '').trim(),
         ogImageUrl: (form.ogImageUrl ?? '').trim(),
         addressFr: (form.addressFr ?? '').trim(),
@@ -129,7 +129,6 @@ export function AdminSettingsTab({
       };
 
       const res = await api.adminUpdateSettings(token, payload);
-      await syncSettingsToFirestore(res.settings);
       onUpdated(res.settings);
       setSavedMsg(t('admin.saved'));
     } catch (err) {
@@ -275,6 +274,15 @@ export function AdminSettingsTab({
                 value={form.patente ?? ''}
                 onChange={(e) => setForm({ ...form, patente: e.target.value })}
                 placeholder="À renseigner"
+                className={`${inputClass} font-mono-tabular`}
+              />
+            </label>
+            <label className="text-xs space-y-1">
+              <span>Assurance décennale (si applicable)</span>
+              <input
+                value={form.decennale ?? ''}
+                onChange={(e) => setForm({ ...form, decennale: e.target.value })}
+                placeholder="N° police / assureur"
                 className={`${inputClass} font-mono-tabular`}
               />
             </label>

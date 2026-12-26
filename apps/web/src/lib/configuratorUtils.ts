@@ -4,7 +4,7 @@ import type {
   LotSlug,
   ProjectClassificationInput,
   PublicLot,
-} from '../shared/types.ts';
+} from '../../../../packages/shared/types.ts';
 
 export function buildDefaultLotValues(lot: PublicLot): Record<string, string | number | boolean> {
   const defaults: Record<string, string | number | boolean> = {};

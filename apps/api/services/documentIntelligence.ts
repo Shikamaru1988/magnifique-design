@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { GoogleGenAI, ThinkingLevel, Type, type GenerateContentResponse, type Part } from '@google/genai';
-import { LOTS_SEED } from '../../src/shared/lotsSeed.ts';
+import { LOTS_SEED } from '../../../packages/shared/lotsSeed.ts';
 import type {
   DocumentExtractionResult,
   DxfSummary,
@@ -10,7 +10,7 @@ import type {
   LotSlug,
   PublicLot,
   StoredDocumentRecord,
-} from '../../src/shared/types.ts';
+} from '../../../packages/shared/types.ts';
 import { analyzeDxfBuffer } from './dxfAnalyzer.ts';
 import { resolveConfinedUploadPath } from './fileSecurity.ts';
 import { extractOfficeDocumentText } from './officeExtractor.ts';
@@ -201,14 +201,90 @@ function mapLineItemToLotFields(
   };
 }
 
+export interface AiDocumentProvider {
+  readonly name: 'gemini' | 'manual-fallback';
+  readonly isAvailable: boolean;
+  generate(request: {
+    parts: Part[];
+    promptText: string;
+    systemInstruction: string;
+    responseSchema: Record<string, unknown>;
+  }): Promise<{ text: string; modelUsed: string; usageTokens: number }>;
+}
+
+export function createManualDocumentProvider(): AiDocumentProvider {
+  return {
+    name: 'manual-fallback',
+    isAvailable: false,
+    async generate() {
+      return {
+        text: JSON.stringify({
+          detectedProject: {},
+          lineItems: [],
+          missingDocsFr: [],
+          missingDocsAr: [],
+          clarificationsFr: [
+            'Analyse IA indisponible (GEMINI_API_KEY non configurée) — les documents sont enregistrés pour saisie ou validation manuelle.',
+          ],
+          clarificationsAr: [
+            'التحليل بالذكاء الاصطناعي غير متوفر حالياً (مفتاح GEMINI_API_KEY غير مضبوط) — تم حفظ الملفات للمراجعة أو الإدخال اليدوي.',
+          ],
+        }),
+        modelUsed: 'manual-fallback',
+        usageTokens: 0,
+      };
+    },
+  };
+}
+
+export function createGeminiDocumentProvider(apiKey: string): AiDocumentProvider {
+  const ai = new GoogleGenAI({ apiKey });
+  return {
+    name: 'gemini',
+    isAvailable: true,
+    async generate({ parts, promptText, systemInstruction, responseSchema }) {
+      const { response, modelUsed } = await generateWithRetryAndFallback((model) =>
+        ai.models.generateContent({
+          model,
+          contents: { parts: [...parts, { text: promptText }] },
+          config: {
+            systemInstruction,
+            thinkingConfig: {
+              thinkingLevel: model === DOCUMENT_INTELLIGENCE_MODEL ? ThinkingLevel.MEDIUM : ThinkingLevel.LOW,
+            },
+            responseMimeType: 'application/json',
+            responseSchema,
+          },
+        })
+      );
+      return {
+        text: response.text ?? '{}',
+        modelUsed,
+        usageTokens: response.usageMetadata?.totalTokenCount ?? 0,
+      };
+    },
+  };
+}
+
+export function resolveAiDocumentProvider(
+  apiKey: string | undefined = process.env.GEMINI_API_KEY
+): AiDocumentProvider {
+  const trimmed = apiKey?.trim() ?? '';
+  if (!trimmed) {
+    return createManualDocumentProvider();
+  }
+  return createGeminiDocumentProvider(trimmed);
+}
+
 export async function analyzeDocumentBatch(
   documents: StoredDocumentRecord[],
   lotsCatalog: PublicLot[],
   uploadBaseDir?: string,
-  readObjectBuffer?: (storageKey: string) => Promise<Buffer>
+  readObjectBuffer?: (storageKey: string) => Promise<Buffer>,
+  provider?: AiDocumentProvider
 ): Promise<DocumentExtractionResult> {
   const startedAt = Date.now();
-  const ai = getGeminiClient();
+  const activeProvider = provider ?? resolveAiDocumentProvider();
 
   const parts: Part[] = [];
   const dxfSummaries: DxfSummary[] = [];
@@ -327,22 +403,14 @@ export async function analyzeDocumentBatch(
     },
   };
 
-  const { response, modelUsed } = await generateWithRetryAndFallback((model) =>
-    ai.models.generateContent({
-      model,
-      contents: { parts: [...parts, { text: promptText }] },
-      config: {
-        systemInstruction,
-        thinkingConfig: {
-          thinkingLevel: model === DOCUMENT_INTELLIGENCE_MODEL ? ThinkingLevel.MEDIUM : ThinkingLevel.LOW,
-        },
-        responseMimeType: 'application/json',
-        responseSchema,
-      },
-    })
-  );
+  const { text: rawResponseText, modelUsed, usageTokens } = await activeProvider.generate({
+    parts,
+    promptText,
+    systemInstruction,
+    responseSchema,
+  });
 
-  const rawText = stripJsonFences(response.text ?? '{}');
+  const rawText = stripJsonFences(rawResponseText);
   const parsed = JSON.parse(rawText) as RawGeminiExtraction;
   const responseHash = crypto.createHash('sha256').update(rawText).digest('hex').slice(0, 16);
 
@@ -356,8 +424,9 @@ export async function analyzeDocumentBatch(
   }
 
   const detectedLots = Array.from(new Set(mappedItems.map((i) => i.lotId)));
-  const overallConfidence =
-    mappedItems.length > 0
+  const overallConfidence = !activeProvider.isAvailable
+    ? 0
+    : mappedItems.length > 0
       ? Math.round(mappedItems.reduce((sum, item) => sum + item.confidenceScore, 0) / mappedItems.length)
       : 50;
 
@@ -375,14 +444,14 @@ export async function analyzeDocumentBatch(
   const latencyMs = Date.now() - startedAt;
   console.log(
     JSON.stringify({
-      event: 'gemini_doc_parse',
+      event: activeProvider.isAvailable ? 'gemini_doc_parse' : 'manual_doc_fallback',
       model: modelUsed,
       promptHash,
       responseHash,
       docCount: documents.length,
       detectedLots: detectedLots.length,
       latencyMs,
-      usageTokens: response.usageMetadata?.totalTokenCount ?? 0,
+      usageTokens,
     })
   );
 

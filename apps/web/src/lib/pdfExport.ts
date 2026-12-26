@@ -1,5 +1,5 @@
 import type { jsPDF as JsPDF } from 'jspdf';
-import type { PublicSettings, SubmittedQuoteReceipt } from '../shared/types.ts';
+import type { PublicSettings, SubmittedQuoteReceipt } from '../../../../packages/shared/types.ts';
 
 function formatMad(value: number): string {
   return `${Math.round(value).toLocaleString('fr-FR')} MAD`;
@@ -12,6 +12,7 @@ function buildLegalFooterLine(brandTitle: string, settings: PublicSettings): str
   if (settings.rc?.trim()) parts.push(settings.rc.trim());
   if (settings.taxId?.trim()) parts.push(`IF: ${settings.taxId.trim()}`);
   if (settings.patente?.trim()) parts.push(`Patente: ${settings.patente.trim()}`);
+  if (settings.decennale?.trim()) parts.push(`Decennale: ${settings.decennale.trim()}`);
   return parts.join(' · ');
 }
 
@@ -123,7 +124,10 @@ export async function generateQuotePdf(
   doc.text(`${settings.city} · ${settings.phone} · ${settings.email}`, 36, 27);
 
   // Reference & QR Code
-  const quoteUrl = `${window.location.origin}/configurateur?quote=${encodeURIComponent(receipt.reference)}&token=${encodeURIComponent(receipt.publicToken)}`;
+  const sigParam = receipt.approvedSnapshot
+    ? `&sig=${encodeURIComponent(receipt.approvedSnapshot.integrityHash.slice(0, 16))}`
+    : '';
+  const quoteUrl = `${window.location.origin}/configurateur?quote=${encodeURIComponent(receipt.reference)}&token=${encodeURIComponent(receipt.publicToken)}${sigParam}`;
   const qrDataUrl = await QRCode.toDataURL(quoteUrl, { width: 120, margin: 1 });
   doc.addImage(qrDataUrl, 'PNG', pageWidth - 36, 5, 24, 24);
 
@@ -222,18 +226,25 @@ export async function generateQuotePdf(
   doc.roundedRect(96, y, pageWidth - 110, settings.showEurEstimate === true ? 34 : 28, 2, 2);
 
   doc.setFont('helvetica', 'normal');
+  const snapshot = receipt.approvedSnapshot;
+  const effectiveTvaRate = snapshot?.tvaRatePercent ?? settings.tvaRatePercent ?? 20;
+
   doc.setFontSize(9);
   doc.text('Sous-total HT:', 100, y + 7);
   doc.text(
-    `${formatMad(receipt.estimate.publicMinHt)} - ${formatMad(receipt.estimate.publicMaxHt)}`,
+    snapshot
+      ? formatMad(snapshot.subtotalHt)
+      : `${formatMad(receipt.estimate.publicMinHt)} - ${formatMad(receipt.estimate.publicMaxHt)}`,
     pageWidth - 18,
     y + 7,
     { align: 'right' }
   );
 
-  doc.text(`TVA (${settings.tvaRatePercent ?? 20}%):`, 100, y + 14);
+  doc.text(`TVA (${effectiveTvaRate}%):`, 100, y + 14);
   doc.text(
-    `${formatMad(receipt.estimate.tvaMin)} - ${formatMad(receipt.estimate.tvaMax)}`,
+    snapshot
+      ? formatMad(snapshot.tva)
+      : `${formatMad(receipt.estimate.tvaMin)} - ${formatMad(receipt.estimate.tvaMax)}`,
     pageWidth - 18,
     y + 14,
     { align: 'right' }
@@ -241,9 +252,11 @@ export async function generateQuotePdf(
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.text('TOTAL TTC ESTIME:', 100, y + 22);
+  doc.text(snapshot ? 'TOTAL TTC APPROUVE:' : 'TOTAL TTC ESTIME:', 100, y + 22);
   doc.text(
-    `${formatMad(receipt.estimate.totalMinTtc)} - ${formatMad(receipt.estimate.totalMaxTtc)}`,
+    snapshot
+      ? formatMad(snapshot.totalTtc)
+      : `${formatMad(receipt.estimate.totalMinTtc)} - ${formatMad(receipt.estimate.totalMaxTtc)}`,
     pageWidth - 18,
     y + 22,
     { align: 'right' }
@@ -307,11 +320,27 @@ export async function generateQuotePdf(
 
   // Legal Footer
   doc.setFontSize(8);
+  const legalSettings: PublicSettings = snapshot
+    ? {
+        ...settings,
+        brandName: snapshot.legalMentions.brandTitle,
+        founderName: snapshot.legalMentions.founderName ?? settings.founderName,
+        ice: snapshot.legalMentions.ice ?? '',
+        rc: snapshot.legalMentions.rc ?? '',
+        taxId: snapshot.legalMentions.taxId ?? '',
+        patente: snapshot.legalMentions.patente ?? '',
+        decennale: snapshot.legalMentions.decennale ?? '',
+        pdfFooterFr: snapshot.legalMentions.pdfFooterFr ?? '',
+      }
+    : settings;
+
   doc.setTextColor(110, 114, 122);
-  doc.text(buildLegalFooterLine(brandTitle, settings), 14, 284);
+  doc.text(buildLegalFooterLine(legalSettings.brandName || brandTitle, legalSettings), 14, 284);
   doc.text(
-    settings.pdfFooterFr?.trim() ||
-      'Document estimatif non contractuel avant visite metree et validation Diagnostic Chantier.',
+    snapshot
+      ? `Version approuvee (${snapshot.approvedAt.slice(0, 10)}) · Integrite SHA-256: ${snapshot.integrityHash.slice(0, 16)}`
+      : settings.pdfFooterFr?.trim() ||
+          'Estimation pre-audit avant metre / CPS — document non contractuel avant validation Diagnostic Chantier.',
     14,
     289
   );
@@ -320,7 +349,7 @@ export async function generateQuotePdf(
 }
 
 export async function generateReceptionPdf(
-  project: import('../shared/types.ts').DiagnosticProject,
+  project: import('../../../../packages/shared/types.ts').DiagnosticProject,
   settings: PublicSettings
 ): Promise<void> {
   const [{ jsPDF }, QRCodeMod] = await Promise.all([

@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Trash2 } from 'lucide-react';
 import { api } from '../../lib/api.ts';
-import { syncRealizationToFirestore } from '../../lib/firebase.ts';
-import type { PublicRealization } from '../../shared/types.ts';
+import type { PublicRealization } from '../../../../../packages/shared/types.ts';
 
 interface AdminRealizationsTabProps {
   token: string;
@@ -31,7 +30,7 @@ export function AdminRealizationsTab({
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
-      const res = await api.adminSaveRealization(token, {
+      await api.adminSaveRealization(token, {
         slug: slug || `projet-${Date.now()}`,
         titleFr: titleFr.trim(),
         titleAr: titleAr.trim() || titleFr.trim(),
@@ -53,7 +52,6 @@ export function AdminRealizationsTab({
         sortOrder: realizations.length + 1,
         published: true,
       });
-      await syncRealizationToFirestore(res.realization);
       setTitleFr('');
       setTitleAr('');
       onRefresh();

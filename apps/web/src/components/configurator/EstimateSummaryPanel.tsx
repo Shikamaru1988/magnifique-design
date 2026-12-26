@@ -1,6 +1,6 @@
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import { pickLocalized } from '../../shared/i18n/index.ts';
-import type { PublicEstimateResult } from '../../shared/types.ts';
+import { pickLocalized } from '../../../../../packages/shared/i18n/index.ts';
+import type { PublicEstimateResult } from '../../../../../packages/shared/types.ts';
 
 interface EstimateSummaryPanelProps {
   estimate: PublicEstimateResult | null;
@@ -27,6 +27,10 @@ export function EstimateSummaryPanel({
           {t('cfg.estimateBadge')}
         </span>
       </div>
+
+      <p className="text-xs text-[var(--md-warning)] leading-relaxed">
+        {t('cfg.preAuditNote')}
+      </p>
 
       {supplyMode === 'LABOR_ONLY' && (
         <p className="text-xs text-[var(--md-warning)] leading-relaxed">{t('cfg.laborModeNote')}</p>

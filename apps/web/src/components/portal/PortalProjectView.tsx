@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { CheckCircle2, Download, AlertTriangle, MinusCircle, ShieldCheck } from 'lucide-react';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
 import { generateReceptionPdf } from '../../lib/pdfExport.ts';
-import { pickLocalized } from '../../shared/i18n/index.ts';
-import type { DiagnosticProject, MaterialReference, PublicSettings } from '../../shared/types.ts';
+import { pickLocalized } from '../../../../../packages/shared/i18n/index.ts';
+import type { DiagnosticProject, MaterialReference, PublicSettings } from '../../../../../packages/shared/types.ts';
 import { SiteTrackingTimeline } from './SiteTrackingTimeline.tsx';
 
 interface PortalProjectViewProps {
@@ -36,7 +36,7 @@ export function PortalProjectView({ project, settings, materials }: PortalProjec
   };
 
   return (
-    <div className="space-y-8">
+    <div dir={locale === 'ar' ? 'rtl' : 'ltr'} className="space-y-8">
       {/* Breadcrumb & KPI Header */}
       <div className="p-6 rounded-xl border border-[#E5E2DC] dark:border-[#232834] bg-white dark:bg-[#14171F] space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">

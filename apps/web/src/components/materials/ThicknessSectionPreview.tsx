@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Ruler } from 'lucide-react';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import { pickLocalized } from '../../shared/i18n/index.ts';
+import { pickLocalized } from '../../../../../packages/shared/i18n/index.ts';
 import {
   getMaterialThicknessProfile,
   resolveThicknessOption,
   type MaterialThicknessOption,
   type MaterialThicknessProfile,
-} from '../../shared/materialVisuals.ts';
-import type { MaterialReference } from '../../shared/types.ts';
+} from '../../../../../packages/shared/materialVisuals.ts';
+import type { MaterialReference } from '../../../../../packages/shared/types.ts';
 import { MaterialImage } from './MaterialImage.tsx';
 
 interface ThicknessSectionPreviewProps {

@@ -1,6 +1,6 @@
 import { Save } from 'lucide-react';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import type { QuotePath } from '../../shared/types.ts';
+import type { QuotePath } from '../../../../../packages/shared/types.ts';
 
 interface ConfiguratorStepHeaderProps {
   step: number;

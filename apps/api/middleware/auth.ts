@@ -1,17 +1,24 @@
 import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import firebaseConfig from '../../firebase-applet-config.json' with { type: 'json' };
-import type { StaffRole } from '../../src/shared/types.ts';
+import { getAuth, type Auth } from 'firebase-admin/auth';
+import firebaseConfig from '../../../firebase-applet-config.json' with { type: 'json' };
+import type { StaffRole } from '../../../packages/shared/types.ts';
+import { getServerConfig } from '../config.ts';
 
-if (!getApps().length) {
-  initializeApp({
-    projectId: firebaseConfig.projectId,
-  });
+let cachedAdminAuth: Auth | null = null;
+
+export function getFirebaseAdminAuth(): Auth {
+  if (!cachedAdminAuth) {
+    if (!getApps().length) {
+      initializeApp({
+        projectId: firebaseConfig.projectId,
+      });
+    }
+    cachedAdminAuth = getAuth();
+  }
+  return cachedAdminAuth;
 }
-
-const adminAuth = getAuth();
 
 export const ADMIN_SESSION_COOKIE_NAME = 'md_admin_session';
 export const ADMIN_SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
@@ -23,24 +30,23 @@ const DEFAULT_BOOTSTRAP_ADMIN_EMAILS = ['reda.hamioui@gmail.com'];
 const EPHEMERAL_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
 
 function getSessionSecret(): string {
-  const configured = process.env.ADMIN_SESSION_SECRET?.trim();
-  return configured && configured.length >= 16 ? configured : EPHEMERAL_SESSION_SECRET;
+  const configured = getServerConfig().adminSessionSecret;
+  return configured.length >= 16 ? configured : EPHEMERAL_SESSION_SECRET;
 }
 
 export function getExpectedAdminPasscode(): string {
-  const configured = process.env.ADMIN_PASSCODE?.trim();
-  return configured && configured.length > 0 ? configured : 'admin123456';
+  const configured = getServerConfig().adminPasscode;
+  return configured.length > 0 ? configured : 'admin123456';
 }
 
 export function validateProductionAuthConfig(): void {
-  const sessionSecret = process.env.ADMIN_SESSION_SECRET?.trim() ?? '';
-  if (sessionSecret.length < 32) {
+  const { adminSessionSecret, adminPasscode } = getServerConfig();
+  if (adminSessionSecret.length < 32) {
     throw new Error(
       'INVALID_AUTH_CONFIG: ADMIN_SESSION_SECRET must be set to at least 32 characters in production.'
     );
   }
-  const passcode = process.env.ADMIN_PASSCODE?.trim() ?? '';
-  if (passcode.length < 12 || passcode === 'admin123456') {
+  if (adminPasscode.length < 12 || adminPasscode === 'admin123456') {
     throw new Error(
       'INVALID_AUTH_CONFIG: ADMIN_PASSCODE must be set to at least 12 characters and must not use the default passcode in production.'
     );
@@ -312,7 +318,7 @@ export async function verifyBearerToken(
   if (!token) {
     return null;
   }
-  const fn: TokenVerifier = verifier ?? ((t) => adminAuth.verifyIdToken(t));
+  const fn: TokenVerifier = verifier ?? ((t) => getFirebaseAdminAuth().verifyIdToken(t));
   return fn(token);
 }
 

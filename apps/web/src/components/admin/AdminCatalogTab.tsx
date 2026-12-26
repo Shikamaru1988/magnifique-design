@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { LotImage } from '../LotImage.tsx';
 import { api } from '../../lib/api.ts';
-import { syncPublicLotToFirestore } from '../../lib/firebase.ts';
 import { useAppPreferences } from '../../lib/i18nContext.tsx';
-import type { OuvrageRecord, PublicLot } from '../../shared/types.ts';
+import type { OuvrageRecord, PublicLot } from '../../../../../packages/shared/types.ts';
 
 interface AdminCatalogTabProps {
   token: string;
@@ -21,8 +20,7 @@ export function AdminCatalogTab({ token, lots, ouvrages, onRefresh }: AdminCatal
   const handleToggleLot = async (lot: PublicLot, field: 'active' | 'showPublicEstimate') => {
     setSavingId(lot.id);
     try {
-      const res = await api.adminUpdateLot(token, lot.id, { [field]: !lot[field] });
-      await syncPublicLotToFirestore(res.lot);
+      await api.adminUpdateLot(token, lot.id, { [field]: !lot[field] });
       onRefresh();
     } finally {
       setSavingId('');
@@ -34,7 +32,6 @@ export function AdminCatalogTab({ token, lots, ouvrages, onRefresh }: AdminCatal
     setImageNotice(null);
     try {
       const res = await api.adminUpdateLot(token, lot.id, { imageUrl: nextUrl.trim() });
-      await syncPublicLotToFirestore(res.lot);
       setImageDrafts((prev) => ({ ...prev, [lot.id]: res.lot.imageUrl ?? '' }));
       setImageNotice({ lotId: lot.id, type: 'ok', text: t('admin.saved') });
       onRefresh();
