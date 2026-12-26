@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../server.ts';
-import { setStaffAllowlist, type VerifiedTokenPayload } from '../server/middleware/auth.ts';
+import { createApp } from '../apps/api/app.ts';
+import { setStaffAllowlist, type VerifiedTokenPayload } from '../apps/api/middleware/auth.ts';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magnifique-dc-test-'));
 const tmpStorePath = path.join(tmpDir, 'store.json');

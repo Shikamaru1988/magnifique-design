@@ -3,14 +3,14 @@ import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createApp } from '../server.ts';
+import { createApp } from '../apps/api/app.ts';
 import {
   createDataStore,
   createDataStoreSync,
   resolveStorageDriver,
   type DataStore,
-} from '../server/store.ts';
-import { AwsDynamoStore } from '../server/stores/awsDynamoStore.ts';
+} from '../apps/api/stores/store.ts';
+import { AwsDynamoStore } from '../apps/api/stores/awsDynamoStore.ts';
 import type {
   DynamoClientAdapter,
   DynamoDeleteInput,
@@ -19,9 +19,9 @@ import type {
   DynamoScanInput,
   DynamoTransactItem,
   DynamoUpdateInput,
-} from '../server/stores/dynamoClient.ts';
-import { JsonDataStore } from '../server/stores/jsonStore.ts';
-import type { AdminQuoteRecord } from '../src/shared/types.ts';
+} from '../apps/api/stores/dynamoClient.ts';
+import { JsonDataStore } from '../apps/api/stores/jsonStore.ts';
+import type { AdminQuoteRecord } from '../packages/shared/types.ts';
 
 function makeQuote(reference: string, overrides?: Partial<AdminQuoteRecord>): AdminQuoteRecord {
   const createdAt = '2026-12-20T10:00:00.000Z';

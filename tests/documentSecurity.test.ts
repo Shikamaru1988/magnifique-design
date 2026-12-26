@@ -3,9 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createApp } from '../server.ts';
-import { parseBootstrapAdminEmails, setStaffAllowlist } from '../server/middleware/auth.ts';
-import { toMoroccanE164 } from '../src/shared/catalogData.ts';
+import { createApp } from '../apps/api/app.ts';
+import { parseBootstrapAdminEmails, setStaffAllowlist } from '../apps/api/middleware/auth.ts';
+import { toMoroccanE164 } from '../packages/shared/catalogData.ts';
 import {
   buildS3PrivateObjectKey,
   buildSafeAttachmentHeader,
@@ -13,14 +13,14 @@ import {
   resolveConfinedUploadPath,
   validateS3PrivateObjectKey,
   verifyMagicBytes,
-} from '../server/services/fileSecurity.ts';
+} from '../apps/api/services/fileSecurity.ts';
 import {
   clampPresignTtl,
   createS3ObjectStorageAdapter,
   type S3ClientAdapter,
-} from '../server/services/objectStorage.ts';
-import { createDataStoreSync } from '../server/store.ts';
-import type { DocumentExtractionResult } from '../src/shared/types.ts';
+} from '../apps/api/services/objectStorage.ts';
+import { createDataStoreSync } from '../apps/api/stores/store.ts';
+import type { DocumentExtractionResult } from '../packages/shared/types.ts';
 
 function buildMinimalZip(entries: Array<{ name: string; content: string }>): Buffer {
   const localChunks: Buffer[] = [];
@@ -123,7 +123,7 @@ describe('Document ingestion EC2 + S3 security hardening', () => {
     const hash = computeSha256Hex(samplePdf);
     const s3Key = buildS3PrivateObjectKey(hash, '.pdf');
     expect(s3Key).toBe(`private/documents/${hash.slice(0, 2)}/${hash}.pdf`);
-    expect(() => validateS3PrivateObjectKey('public/documents/evil.pdf')).toThrow('PATH_TRAVERSAL_BLOCKED');
+    expect(() => validateS3PrivateObjectKey('apps/web/public/documents/evil.pdf')).toThrow('PATH_TRAVERSAL_BLOCKED');
     expect(() => validateS3PrivateObjectKey(`private/documents/${hash.slice(0, 2)}/../${hash}.pdf`)).toThrow(
       'PATH_TRAVERSAL_BLOCKED'
     );

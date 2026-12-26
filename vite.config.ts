@@ -1,20 +1,24 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
   return {
+    root: path.resolve(import.meta.dirname, 'apps/web'),
+    base: '/',
     plugins: [
       react(),
       tailwindcss(),
     ],
     resolve: {
       alias: {
-        '@': path.resolve(import.meta.dirname, '.'),
+        '@': path.resolve(import.meta.dirname, 'apps/web'),
       },
     },
     build: {
+      outDir: path.resolve(import.meta.dirname, 'dist'),
+      emptyOutDir: true,
       rolldownOptions: {
         output: {
           codeSplitting: {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OUVRAGES_SEED } from '../server/pricingCatalog.ts';
+import { OUVRAGES_SEED } from '../apps/api/services/pricingCatalog.ts';
 import {
   applySupplyModeMultiplier,
   computeConfidenceTier,
@@ -12,9 +12,9 @@ import {
   LOT_WASTE_FACTOR_PERCENT,
   MAD_TO_EUR_RATE,
   TVA_RATE,
-} from '../server/pricingEngine.ts';
-import { LOTS_SEED } from '../src/shared/lotsSeed.ts';
-import type { ProjectClassificationInput, SelectedLotInput } from '../src/shared/types.ts';
+} from '../apps/api/services/pricingEngine.ts';
+import { LOTS_SEED } from '../packages/shared/lotsSeed.ts';
+import type { ProjectClassificationInput, SelectedLotInput } from '../packages/shared/types.ts';
 
 const baseProject: ProjectClassificationInput = {
   projectNature: 'construction_neuve',

@@ -1,0 +1,133 @@
+import type { PublicRealization, PublicSettings } from './types.ts';
+
+export { LOTS_SEED } from './lotsSeed.ts';
+export { MATERIALS_SEED, PARTNERS_SEED } from './materialsSeed.ts';
+
+export function toMoroccanE164(phone: string): string {
+  const digits = phone.replace(/[^\d+]/g, '');
+  if (digits.startsWith('+212')) return digits;
+  if (digits.startsWith('00212')) return `+${digits.slice(2)}`;
+  if (digits.startsWith('212') && digits.length >= 12) return `+${digits}`;
+  if (digits.startsWith('0') && digits.length === 10) return `+212${digits.slice(1)}`;
+  return digits;
+}
+
+export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
+  brandName: 'MAGNIFIQUE DESIGN',
+  taglineFr: "L'excellence des finitions, la transparence des chantiers.",
+  taglineAr: 'إتقان التشطيبات المعمارية، وشفافية متابعة الأوراش.',
+  accentColor: '#9C5B25',
+  founderName: 'AHMAD LAMCHACH',
+  city: 'Oujda · Oriental & National',
+  phone: '0661414590',
+  whatsapp: '0691434849',
+  // TODO / À CONFIRMER: Verify production email inbox/domain before public launch.
+  email: 'contact@magnifiquedesign.ma',
+  // TODO / À CONFIRMER: Replace with verified company ICE before public launch.
+  ice: '002847193000048',
+  // TODO / À CONFIRMER: Replace with verified company RC before public launch.
+  rc: 'RC Oujda 38412',
+  taxId: '',
+  patente: '',
+  decennale: '',
+  logoUrl: '',
+  ogImageUrl: '/brand/og-card.svg',
+  addressFr: '',
+  addressAr: '',
+  hoursFr: 'Lun–Ven 08h30–18h00 · Sam 09h00–13h00',
+  hoursAr: 'الإثنين–الجمعة 08:30–18:00 · السبت 09:00–13:00',
+  instagramUrl: '',
+  linkedinUrl: '',
+  facebookUrl: '',
+  heroTitleFr: '',
+  heroTitleAr: '',
+  heroSubtitleFr: '',
+  heroSubtitleAr: '',
+  heroCtaPrimaryFr: '',
+  heroCtaPrimaryAr: '',
+  heroCtaSecondaryFr: '',
+  heroCtaSecondaryAr: '',
+  heroImageUrl: '/images/hero/hero_finishing_villa.webp',
+  faqItems: [],
+  showEurEstimate: false,
+  defaultValidityDays: 30,
+  tvaRatePercent: 20,
+  defaultRetentionPercent: 0,
+  laborOnlyMultiplier: 0.55,
+  defaultWasteMarginPercent: 10,
+  pdfFooterFr: '',
+  pdfFooterAr: '',
+  companyCertificates: [],
+};
+
+export const REALIZATIONS_SEED: PublicRealization[] = [
+  {
+    id: 'real_villa_angad',
+    slug: 'villa-contemporaine-les-angads-oujda',
+    titleFr: 'Villa Contemporaine — Quartier Les Angads',
+    titleAr: 'فيلا معاصرة — حي أنكاد وجدة',
+    city: 'Oujda',
+    marketType: 'PRIVATE',
+    buildingType: 'Villa résidentielle',
+    lotIds: ['carrelage_faience', 'faux_plafonds', 'menuiserie_bois', 'menuiserie_aluminium', 'peinture'],
+    surfaceM2: 460,
+    year: 2025,
+    clientContextFr: 'Reprise complète du second œuvre sur gros œuvre livré brut : 5 lots coordonnés en 14 semaines avec contrôle Diagnostic Chantier.',
+    clientContextAr: 'إنجاز كامل لأشغال التشطيب الثانوي على هيكل خرساني خام: تنسيق 5 حصص خلال 14 أسبوعاً مع مراقبة الجودة.',
+    beforeDescFr: 'Gros œuvre brut, cloisons brique apparentes, chape brute et gaines électriques en attente.',
+    beforeDescAr: 'هيكل خرساني غير ملبس، جدران طوب خام وأرضية غير مسواة.',
+    afterDescFr: 'Travertin 120×120 rectifié, faux plafonds BA13 à gorges LED, portes affleurantes chêne massif et baies RPT.',
+    afterDescAr: 'رخام ترافرتين، أسقف جبسية بإضاءة مخفية، أبواب خشب بلوط ونوافذ ألمنيوم عازلة.',
+    beforeImageUrl: '/images/realizations/realization_villa_before.webp',
+    afterImageUrl: '/images/realizations/realization_villa_after.webp',
+    featuredOnHome: true,
+    sortOrder: 1,
+    published: true,
+  },
+  {
+    id: 'real_siege_oriental',
+    slug: 'siege-tertiaire-al-bahr-oujda',
+    titleFr: 'Siège Tertiaire & Hall Corporate — Boulevard Mohammed V',
+    titleAr: 'مقر شركات وبهو استقبال — شارع محمد الخامس وجدة',
+    city: 'Oujda',
+    marketType: 'PRIVATE',
+    buildingType: 'Bureaux & Tertiaire',
+    lotIds: ['revetements_muraux', 'faux_plafonds', 'revetements_sols', 'menuiserie_aluminium', 'cloisons'],
+    surfaceM2: 1280,
+    year: 2025,
+    clientContextFr: 'Aménagement plateau de bureaux R+2 livré clé en main avec traitement acoustique et cloisonnement aluminium vitré.',
+    clientContextAr: 'تهيئة طابق مكاتب بمساحة 1280 م² تسليم مفتاح مع عزل صوتي وقواطع زجاجية.',
+    beforeDescFr: 'Plateau béton brut multipoteaux, maçonnerie brute et réseaux fluides apparents.',
+    beforeDescAr: 'طابق إسمنتي مفتوح بجدران خام وشبكات معلقة.',
+    afterDescFr: 'Habillage tasseaux chêne acoustique, plafond minéral linéaire, terrazzo coulé et cloisons double vitrage.',
+    afterDescAr: 'تكسية خشبية عازلة للصوت، أسقف صوتية خطية، أرضية تيرازو وقواطع زجاجية.',
+    beforeImageUrl: '/images/realizations/realization_office_before.webp',
+    afterImageUrl: '/images/realizations/realization_office_after.webp',
+    featuredOnHome: true,
+    sortOrder: 2,
+    published: true,
+  },
+  {
+    id: 'real_centre_universitaire',
+    slug: 'annexe-administrative-marche-public-berkane',
+    titleFr: 'Annexe Administrative Régionale — Marché Public TCE',
+    titleAr: 'ملحقة إدارية جهوية — صفقة عمومية شاملة',
+    city: 'Berkane',
+    marketType: 'PUBLIC',
+    buildingType: 'Établissement public',
+    lotIds: ['etancheite', 'cloisons', 'carrelage_faience', 'peinture', 'menuiserie_aluminium'],
+    surfaceM2: 2400,
+    year: 2024,
+    clientContextFr: 'Exécution stricte selon CPS/DQE public, essais de mise en eau étanchéité validés et réception provisoire sans réserves majeures.',
+    clientContextAr: 'تنفيذ مطابق لدفتر الشروط الخاصة، اختبارات العزل المائي واستلام مؤقت بدون تحفظات جوهرية.',
+    beforeDescFr: 'Bâtiment public livré hors d’eau hors d’air nécessitant reprise complète des 5 lots de finition.',
+    beforeDescAr: 'بناية عمومية بهيكل خام تتطلب إنجاز 5 حصص للتشطيب.',
+    afterDescFr: 'Étanchéité SBS 4 mm certifiée, grès cérame U4P4, peinture lessivable haute fréquentation et menuiserie RPT.',
+    afterDescAr: 'عزل مائي معتمد، بورسلان عالي التحمل، صباغة مقاومة للغسل ونجارة ألمنيوم.',
+    beforeImageUrl: '/images/realizations/realization_office_before.webp',
+    afterImageUrl: '/images/hero/hero_finishing_villa.webp',
+    featuredOnHome: false,
+    sortOrder: 3,
+    published: true,
+  },
+];
