@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type {
   AdminQuoteRecord,
@@ -17,15 +18,15 @@ import type {
   PublicRealization,
   PublicSettings,
   StoredDocumentRecord,
-} from '../../src/shared/types.ts';
+} from '../../../packages/shared/types.ts';
 import { buildDiagnosticProjectFromQuote } from '../services/projectBuilder.ts';
-import type { DataStore, StorageDriver } from '../storeInterface.ts';
+import type { DataStore, StorageDriver } from './storeInterface.ts';
 import {
   createInitialStoreState,
   type NewsletterSubscriber,
   type StoreState,
   type StoredDraft,
-} from '../storeTypes.ts';
+} from './storeTypes.ts';
 import {
   AUDIT_LOG_CACHE_LIMIT,
   buildAuditLogRecord,
@@ -42,7 +43,9 @@ export class JsonDataStore implements DataStore {
   private state: StoreState;
 
   constructor(customFilePath?: string) {
-    const dataDir = path.resolve(process.cwd(), '.data');
+    const dataDir = process.env.VERCEL
+      ? path.join(os.tmpdir(), 'magnifique-design-data')
+      : path.resolve(process.cwd(), '.data');
     this.filePath = customFilePath
       ? path.resolve(customFilePath)
       : path.join(dataDir, 'magnifique_store.json');
