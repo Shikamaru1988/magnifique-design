@@ -1,5 +1,5 @@
 import { describe, expect, it, afterEach } from 'vitest';
-import { validateProductionAuthConfig } from '../server/middleware/auth.ts';
+import { validateProductionAuthConfig } from '../apps/api/middleware/auth.ts';
 
 describe('validateProductionAuthConfig', () => {
   const origSecret = process.env.ADMIN_SESSION_SECRET;

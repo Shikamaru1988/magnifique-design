@@ -4,20 +4,20 @@ import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
-import { createApp } from '../server.ts';
+import { createApp } from '../apps/api/app.ts';
 import {
   DOCUMENT_FALLBACK_MODEL,
   DOCUMENT_INTELLIGENCE_MODEL,
   generateWithRetryAndFallback,
-} from '../server/services/documentIntelligence.ts';
-import { analyzeDxfBuffer } from '../server/services/dxfAnalyzer.ts';
+} from '../apps/api/services/documentIntelligence.ts';
+import { analyzeDxfBuffer } from '../apps/api/services/dxfAnalyzer.ts';
 import {
   resolveConfinedUploadPath,
   sanitizeOriginalFileName,
   verifyMagicBytes,
-} from '../server/services/fileSecurity.ts';
-import { extractOfficeDocumentText } from '../server/services/officeExtractor.ts';
-import type { DocumentExtractionResult } from '../src/shared/types.ts';
+} from '../apps/api/services/fileSecurity.ts';
+import { extractOfficeDocumentText } from '../apps/api/services/officeExtractor.ts';
+import type { DocumentExtractionResult } from '../packages/shared/types.ts';
 
 function buildMinimalZip(entries: Array<{ name: string; content: string }>): Buffer {
   const localChunks: Buffer[] = [];

@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
-import { createApp } from '../server.ts';
-import { injectSeoIntoHtml } from '../server/seo.ts';
+import { createApp } from '../apps/api/app.ts';
+import { injectSeoIntoHtml } from '../apps/api/seo.ts';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magnifique-test-'));
 const tmpStorePath = path.join(tmpDir, 'store.json');

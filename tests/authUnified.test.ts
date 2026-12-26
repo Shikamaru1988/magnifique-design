@@ -3,12 +3,12 @@ import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from '../server.ts';
+import { createApp } from '../apps/api/app.ts';
 import {
   reloadStaffAllowlistFromEnv,
   setStaffAllowlist,
   type VerifiedTokenPayload,
-} from '../server/middleware/auth.ts';
+} from '../apps/api/middleware/auth.ts';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magnifique-auth-unified-'));
 const TOKENS: Record<string, VerifiedTokenPayload> = {

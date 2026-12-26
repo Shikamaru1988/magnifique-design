@@ -1,16 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ar } from '../src/shared/i18n/ar.ts';
-import { fr } from '../src/shared/i18n/fr.ts';
-import { MATERIALS_SEED } from '../src/shared/materialsSeed.ts';
+import { ar } from '../packages/shared/i18n/ar.ts';
+import { fr } from '../packages/shared/i18n/fr.ts';
+import { MATERIALS_SEED } from '../packages/shared/materialsSeed.ts';
 import {
   getMaterialImage,
   getMaterialThicknessProfile,
   MATERIAL_FAMILY_IMAGES,
   resolveThicknessOption,
-} from '../src/shared/materialVisuals.ts';
-import type { MaterialCategory } from '../src/shared/types.ts';
+} from '../packages/shared/materialVisuals.ts';
+import type { MaterialCategory } from '../packages/shared/types.ts';
 
 const CATEGORIES: MaterialCategory[] = ['fibrociment', 'alucobond', 'mur_rideau', 'trespa_hpl'];
 
@@ -21,7 +21,7 @@ describe('Material family local visuals & thickness cross-section profiles', () 
       expect(imgPath).toBe(MATERIAL_FAMILY_IMAGES[category]);
       expect(imgPath.startsWith('/images/materials/')).toBe(true);
       expect(imgPath.endsWith('.webp')).toBe(true);
-      const diskPath = path.resolve(process.cwd(), 'public', imgPath.replace(/^\//, ''));
+      const diskPath = path.resolve(process.cwd(), 'apps/web/public', imgPath.replace(/^\//, ''));
       const diskPath640 = diskPath.replace(/\.webp$/, '-640.webp');
       expect(fs.existsSync(diskPath)).toBe(true);
       expect(fs.existsSync(diskPath640)).toBe(true);

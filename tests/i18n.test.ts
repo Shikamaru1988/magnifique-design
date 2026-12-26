@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ar } from '../src/shared/i18n/ar.ts';
-import { fr } from '../src/shared/i18n/fr.ts';
-import { formatCurrency, pickLocalized, translate } from '../src/shared/i18n/index.ts';
+import { ar } from '../packages/shared/i18n/ar.ts';
+import { fr } from '../packages/shared/i18n/fr.ts';
+import { formatCurrency, pickLocalized, translate } from '../packages/shared/i18n/index.ts';
 
 describe('Bilingual i18n dictionary parity (FR / AR)', () => {
   it('has identical keys between French and Arabic dictionaries with non-empty strings', () => {

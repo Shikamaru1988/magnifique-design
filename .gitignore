@@ -12,4 +12,6 @@ coverage/
 !.env.example
 !.env.production.example
 .data/
+dist.zip
+*.zip
 
