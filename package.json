@@ -15,7 +15,7 @@
     "content:import": "node scripts/content-cli.mjs import"
   },
   "dependencies": {
-    "@google/genai": "^2.4.0",
+    "@google/genai": "^3.12.0",
     "dotenv": "^17.2.3",
     "dxf-parser": "^1.1.2",
     "express": "^4.21.2",
